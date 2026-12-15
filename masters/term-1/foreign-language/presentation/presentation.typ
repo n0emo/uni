@@ -16,7 +16,7 @@
     institution: [
       Emperor Alexander I St. Petersburg State Transport University
     ],
-    logo: image("assets/pgups.png", height: 54pt),
+    logo: image("assets/pgups.png", height: 42pt),
   ),
   footer-c: self => context [#here().page() / #notes.len()],
   progress-bar: true,
@@ -47,12 +47,14 @@
 )
 #let code(body, size: 12.5pt) = block(
   width: 100%,
-  fill: dark,
+  fill: white,
+  stroke: 1pt + luma(205),
   radius: 8pt,
   inset: 12pt,
   {
-    set raw(theme: none)
-    text(fill: white, size: size, body)
+    set raw(theme: auto)
+    set text(fill: rgb("#1f2328"), size: size)
+    body
   },
 )
 #let chip(body, fill: navy) = box(
@@ -82,7 +84,7 @@
 )
 #speaker-note(notes.at(0).body)
 
-#show: touying-set-config.with(config-page(margin: (top: 3.7em, bottom: 2.2em, x: 1.6em)))
+#show: touying-set-config.with(config-page(margin: (top: 4.3em, bottom: 2.2em, x: 1.6em)))
 // 2
 == Meet Baursak
 #grid(
@@ -110,7 +112,7 @@
   columns: (1fr, 1fr, 1.1fr),
   gutter: 14pt,
   card[
-    #align(center)[#logo("mise", h: 40.3pt)#h(8pt)#badge("just", fill: rgb("#6b7280"))]
+    #align(center, grid(columns: (auto, auto), align: horizon, column-gutter: 8pt, logo("mise", h: 36pt), badge("just", fill: rgb("#6b7280"), h: 36pt)))
     #align(center)[#text(weight: "bold", size: 26.9pt, fill: navy)[DSL runners]]
     #set text(size: 23.5pt)
     - Concise
@@ -219,19 +221,20 @@
     #block(fill: rgb("#fff4d6"), radius: 8pt, inset: 10pt, text(size: 20.2pt)[Content hashes, not mtimes: no false rebuilds after `git checkout`.])
   ],
   [
-    #set text(size: 21.3pt)
+    #set text(size: 19.5pt)
+    #set block(spacing: 6pt)
     #show strong: it => text(fill: white, weight: "bold", it.body)
-    #block(fill: navy, radius: 8pt, inset: 9pt, width: 100%, text(fill: white)[*1.* Expand `inputs`, `args`, `env`])
-    #align(center)[▼]
-    #block(fill: navy, radius: 8pt, inset: 9pt, width: 100%, text(fill: white)[*2.* *BLAKE3* digest])
-    #align(center)[▼]
-    #block(fill: navy, radius: 8pt, inset: 9pt, width: 100%, text(fill: white)[*3.* Check `.baursak/cache/`])
+    #block(fill: navy, radius: 8pt, inset: 8pt, width: 100%, text(fill: white)[*1.* Expand `inputs`, `args`, `env`])
+    #align(center, text(size: 14pt, fill: navy)[▼])
+    #block(fill: navy, radius: 8pt, inset: 8pt, width: 100%, text(fill: white)[*2.* *BLAKE3* digest])
+    #align(center, text(size: 14pt, fill: navy)[▼])
+    #block(fill: navy, radius: 8pt, inset: 8pt, width: 100%, text(fill: white)[*3.* Check `.baursak/cache/`])
     #v(4pt)
     #grid(
       columns: (1fr, 1fr),
       gutter: 8pt,
-      block(fill: rgb("#2f9e44"), radius: 8pt, inset: 9pt, text(fill: white)[*HIT* \ skip · 0 ms]),
-      block(fill: rust, radius: 8pt, inset: 9pt, text(fill: white)[*MISS* \ run + save]),
+      block(width: 100%, fill: rgb("#2f9e44"), radius: 8pt, inset: 8pt, text(fill: white)[*HIT* \ skip · 0 ms]),
+      block(width: 100%, fill: rust, radius: 8pt, inset: 8pt, text(fill: white)[*MISS* \ run + save]),
     )
   ],
 )

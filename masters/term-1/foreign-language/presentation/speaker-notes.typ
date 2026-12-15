@@ -3,8 +3,8 @@
 
 #set document(title: [Speaker notes. #title], author: author)
 #set page(paper: "a4", margin: (x: 22mm, y: 19mm), numbering: "1")
-#set text(font: "Times New Roman", size: 16pt, lang: "en")
-#set par(leading: 0.58em)
+#set text(font: "Times New Roman", size: 18pt, lang: "en")
+#set par(leading: 0.62em)
 #set heading(numbering: none)
 
 = Speaker notes

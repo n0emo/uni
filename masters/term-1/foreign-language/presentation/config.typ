@@ -4,9 +4,12 @@
 #let author = "Albert Shefner"
 #let course = config-course(
   faculty: "Automation and Intelligent Technologies",
-  department: "Foreign Languages (to be filled in)",
+  department: "Russian and Foreign Languages",
   discipline: "Foreign Language",
   year: 2026,
 )
 #let student = config-student(name: "A. Shefner", group: "ISM-610")
-#let teacher = config-teacher(name: "Teacher name (to be filled in)", post: [position (to be filled in)])
+#let teacher = config-teacher(
+  name: "Elena A. Yashkina",
+  post: [PhD in Philology, Associate Professor \ Dept. of Russian and Foreign Languages],
+)
