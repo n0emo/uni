@@ -1,6 +1,6 @@
 ---
 name: migrate-discipline
-description: Migrate a whole university course to Typst reports and mise tasks. Prepare shared scaffolding, delegate each lab's report and build configuration to its own sub-agent when available, and verify the course centrally. Use for requests to migrate, modernize, or "typst-ify" an entire course.
+description: Migrate a whole university course to Typst reports and baursak tasks. Prepare shared scaffolding, delegate each lab's report and build configuration to its own sub-agent when available, and verify the course centrally. Use for requests to migrate, modernize, or "typst-ify" an entire course.
 ---
 
 # Migrating a whole discipline
@@ -21,7 +21,7 @@ The work divides into three phases, and the division is what makes parallel agen
 | 3. Verify | you, serially | build every lab, fix every error, commit |
 
 **Sub-agents never build anything and never touch a shared file.** They are writers. Every
-`mise run`, `cmake`, `typst compile`, `cargo`, `mvn` and every `git` invocation for the whole
+`bk`, `cmake`, `typst compile`, `cargo`, `mvn` and every `git` invocation for the whole
 migration happens in phase 1 or phase 3, under your control. This is deliberate: concurrent
 builds race on `build/` and `target/`, concurrent `git` races on `.git/index.lock`, and
 concurrent edits to `common.typ` or the course `CMakeLists.txt` silently clobber each other.
@@ -90,12 +90,12 @@ Create or update, yourself, before spawning anything:
 
 - `common.typ` — read `faculty`/`department`/`discipline`/`year`/`student`/`teacher`/`variant`
   off a title page pandoc just produced, then write it once for the course;
-- the course `mise.toml` — build tasks plus the `report`/`report-all` pair, with **every** lab
-  number already listed in `report-all`;
+- the course `baursak.lua` — build tasks plus the `report`/`report-all` pair, with **every** lab
+  number already listed in `items` (courses under `bachelors/term-*/*` and `masters/term-*/*`
+  are automatically discovered via `baursak/workspace.lua`);
 - the course-root aggregator — `CMakeLists.txt` with an `add_subdirectory(lab-N)` per lab,
   or the `Cargo.toml` workspace `members`, or the parent `pom.xml` `<modules>`;
-- `.gitignore`;
-- the root `mise.toml` `config_roots` entry, if the course is not registered yet.
+- `.gitignore`.
 
 These files are the reason the sub-agents can run in parallel: once they exist, each agent's
 writes are confined to its own `lab-N/` directory and cannot collide.
@@ -128,8 +128,8 @@ Build and review each draft centrally. Fix routine errors during verification.
 
 ```bash
 cd bachelors/term-N/<course>
-mise run build        # once, for every lab at the same time
-mise run report-all   # every report, in one shot
+bk build        # once, for every lab at the same time
+bk report-all   # every report, in one shot
 ```
 
 Then, per lab, in the order the errors come out. The catalogue of what typically breaks and
@@ -160,7 +160,7 @@ programming-c: migrate lab 4 to Typst and CMake
 ```
 
 Plus the phase-1 pandoc commit before them, and a scaffolding commit if `common.typ` /
-`mise.toml` / `CMakeLists.txt` changed enough to be worth isolating. Never let a sub-agent
+`baursak.lua` / `CMakeLists.txt` changed enough to be worth isolating. Never let a sub-agent
 commit.
 
 ## Report back
@@ -177,7 +177,7 @@ tightening.
 - [ ] Raw pandoc output committed before phase 2
 - [ ] Each lab in the phase 1 migration list was authored, with one sub-agent per lab if delegated
 - [ ] No agent ran a build, a `git` command, or touched a file outside its `lab-N/`
-- [ ] `mise run build` and `mise run report-all` both green *after* phase 3 fixes
+- [ ] `bk build` and `bk report-all` both green *after* phase 3 fixes
 - [ ] Reports checked by eye against the originals, not just by exit code
 - [ ] `typstyle` run across the course at the end
 - [ ] One commit per lab; the originals `.docx`/`.odt` all still present

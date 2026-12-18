@@ -14,8 +14,8 @@ git status --short .
 ```
 
 Every modified or new path must be inside a `lab-N/` directory, or be one of the shared files
-*you* wrote in phase 1. A modified `common.typ`, course `mise.toml`, `CMakeLists.txt` or root
-`mise.toml` means an agent edited shared state — `git diff` it, and revert it unless the
+*you* wrote in phase 1. A modified `common.typ`, course `baursak.lua`, `CMakeLists.txt` or root
+`baursak.lua` means an agent edited shared state — `git diff` it, and revert it unless the
 change is genuinely right:
 
 ```bash
@@ -34,7 +34,7 @@ The originals are the source of truth. If one is gone, restore it.
 ## 1. Reports, all at once
 
 ```bash
-mise run report-all
+bk report-all
 ```
 
 `report-all` stops at the first failure, so expect to run it several times. Typical errors and
@@ -54,7 +54,7 @@ Fix these yourself. Do not re-spawn an agent for a one-line path fix.
 ## 2. Code, all at once
 
 ```bash
-mise run build
+bk build
 ```
 
 | Error | Fix |
@@ -137,7 +137,7 @@ formulas actually survived.
 
 ```bash
 typstyle --inplace --line-width 100 --wrap-text .
-mise run report-all   # once more; typstyle has been known to expose a bad edit
+bk report-all   # once more; typstyle has been known to expose a bad edit
 ```
 
 Then one commit per lab.

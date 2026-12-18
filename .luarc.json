@@ -1,0 +1,25 @@
+{
+    "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+    "runtime.version": "Lua 5.5",
+    "runtime.path": [
+        "?.lua",
+        "?/init.lua",
+        "baursak/?.lua",
+        "baursak/?/init.lua",
+        "masters/practice/baursak/?.lua",
+        "masters/practice/baursak/?/init.lua"
+    ],
+    "workspace.library": [
+        "meta"
+    ],
+    "workspace.checkThirdParty": false,
+    "workspace.ignoreDir": [
+        ".baursak",
+        ".git",
+        "**/target",
+        "**/build",
+        "**/.venv",
+        "**/bin",
+        "**/obj"
+    ]
+}

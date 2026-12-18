@@ -29,7 +29,7 @@ $ cargo install trunk stylance-cli
 ### Build native
 
 You can build `lab-1`, `lab-2`, `lab-3` and `course-project` using `cargo`
-(or `mise run build` / `mise run run <num>`):
+(or `bk build` / `bk run <num>`):
 
 ```console
 $ cargo build --package lab-1 # Lab 1 (or any other)

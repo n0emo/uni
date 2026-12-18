@@ -4,5 +4,7 @@ publish/
 Dockerfile
 .dockerignore
 compose.*.yaml
-mise.toml
+baursak.lua
+.baursak/
+meta/
 report.typ

@@ -1,18 +1,16 @@
 # Build tools per language
 
-Every migrated lab gets one real build tool for its language, and that tool is pinned in the
-course `mise.toml` `[tools]` section so `mise install` inside the course directory is enough to
-build it.
+Every migrated lab gets one real build tool for its language, and that tool is declared via
+`tools.use(...)` (from root `baursak/tools.lua`) so `bk --doctor` inside the course directory
+verifies every dependency and prints install hints for anything missing.
 
-The root `mise.toml` already pins `cmake`, `ninja`, `typst`, `typstyle` for the whole monorepo
-— do **not** repeat those in a course config. Only add what the course itself needs.
-
-Verify a tool name before writing it: `mise registry | grep -i <tool>`. After editing
-`[tools]`, run `mise install` in the course directory to confirm it resolves.
+Check available shared tools in `baursak/tools.lua`. If a new tool is needed, add it to
+`baursak/tools.lua` with OS install hints and SemVer check (when `--version` outputs strict
+3-part SemVer), then run `bk --doctor` in the course directory to confirm it resolves.
 
 ## C / C++ — CMake + Ninja
 
-Nothing goes in `[tools]` (inherited from the root). Course root `CMakeLists.txt`:
+`recipes.cmake()` automatically declares `"cmake"` and `"ninja"`. Course root `CMakeLists.txt`:
 
 ```cmake
 cmake_minimum_required(VERSION 3.14)
@@ -32,30 +30,24 @@ target_link_libraries(lab-1 m)       # only when the lab uses <math.h>
 
 For C++ set the standard per target: `target_compile_features(lab-1 PRIVATE cxx_std_17)`.
 Qt labs additionally need `find_package(Qt6 REQUIRED COMPONENTS Widgets)`, `set(CMAKE_AUTOUIC
-ON)` / `AUTOMOC` / `AUTORCC`, and `qt6` in `[tools]`.
+ON)` / `AUTOMOC` / `AUTORCC`, and a Qt6 tool entry in `baursak/tools.lua`.
 
-Tasks (extend the root templates; this is exactly term-1's config):
+Tasks (reuse the shared helper from root `baursak/recipes.lua`):
 
-```toml
-[tasks.configure]
-extends = "cmake:configure"
-sources = ["CMakeLists.txt", "lab-*/CMakeLists.txt"]
-outputs = ["build/build.ninja"]
+```lua
+local recipes = require("recipes")
 
-[tasks.build]
-extends = "cmake:build"
-depends = ["configure"]
-sources = ["lab-*/src/**", "lab-*/CMakeLists.txt", "CMakeLists.txt"]
-outputs = { auto = true }
+recipes.cmake()
 ```
 
 `.gitignore`: `build/`, `reports/`.
 
 ## Rust — Cargo
 
-```toml
-[tools]
-rust = "latest"
+```lua
+local tools = require("tools")
+
+tools.use("cargo")
 ```
 
 Course root `Cargo.toml` as a workspace, one member per lab (the term-5 computer-graphics
@@ -72,27 +64,31 @@ anyhow = "1"
 
 `lab-1/Cargo.toml` uses `anyhow = { workspace = true }` for anything shared.
 
-```toml
-[tasks.build]
-description = "Build every lab"
-run = "cargo build --workspace"
-sources = ["Cargo.toml", "Cargo.lock", "lab-*/Cargo.toml", "lab-*/src/**"]
-outputs = { auto = true }
+```lua
+task("build", {
+    description = "Build every lab",
+    tools = { "cargo" },
+    run = "cargo build --workspace",
+})
 
-[tasks.run]
-description = "Run one lab"
-usage = 'arg "<num>" help="lab number"'
-run = 'cargo run -p lab-{{ usage.num }}'
+task("run", {
+    description = "Run one lab",
+    args = { "num" },
+    tools = { "cargo" },
+    run = function(args)
+        sh({ "cargo", "run", "-p", "lab-" .. args.num })
+    end,
+})
 ```
 
 `.gitignore`: `target/`, `reports/`. Commit `Cargo.lock`.
 
 ## Python — uv
 
-```toml
-[tools]
-uv = "latest"
-python = "3.13"
+```lua
+local tools = require("tools")
+
+tools.use("uv")
 ```
 
 `pyproject.toml` at the course root, labs as packages or plain scripts under `lab-N/`:
@@ -108,31 +104,40 @@ dependencies = ["numpy>=2.2", "matplotlib>=3.10"]
 dev = ["ipykernel>=6.29"]
 ```
 
-```toml
-[tasks.sync]
-description = "Install the Python environment"
-run = "uv sync"
-sources = ["pyproject.toml", "uv.lock"]
-outputs = { auto = true }
+```lua
+task("sync", {
+    description = "Install the Python environment",
+    tools = { "uv" },
+    cache = {
+        inputs = { "pyproject.toml", "uv.lock" },
+        outputs = { ".venv/pyvenv.cfg" },
+    },
+    run = "uv sync",
+})
 
-[tasks.run]
-description = "Run one lab"
-usage = 'arg "<num>" help="lab number"'
-depends = ["sync"]
-run = 'uv run lab-{{ usage.num }}/main.py'
+task("run", {
+    description = "Run one lab",
+    args = { "num" },
+    depends = { "sync" },
+    tools = { "uv" },
+    run = function(args)
+        sh({ "uv", "run", "lab-" .. args.num .. "/main.py" })
+    end,
+})
 ```
 
 `.gitignore`: `.venv/`, `__pycache__/`, `reports/`. Commit `uv.lock`.
 
 ## Java — Maven
 
-```toml
-[tools]
-java = "temurin-21"
-maven = "latest"
+```lua
+local tools = require("tools")
+
+tools.use("java", "mvn")
 ```
 
-Maven needs a JDK on `PATH`, so `java` is pinned alongside it, not optional.
+Maven needs a JDK on `PATH`, so `java` is checked alongside `mvn` (add `"mvn"` to
+`baursak/tools.lua` when introducing the first Maven course).
 
 Multi-module build: a parent `pom.xml` at the course root listing one module per lab.
 
@@ -196,21 +201,27 @@ full path:
 #code-file(read("./src/main/java/ru/pgups/lab1/Main.java"), name: "Main.java")
 ```
 
-```toml
-[tasks.build]
-description = "Compile every lab"
-run = "mvn -q compile"
-sources = ["pom.xml", "lab-*/pom.xml", "lab-*/src/**"]
-outputs = { auto = true }
+```lua
+task("build", {
+    description = "Compile every lab",
+    tools = { "java", "mvn" },
+    run = "mvn -q compile",
+})
 
-[tasks.test]
-description = "Run every lab's tests"
-run = "mvn -q test"
+task("test", {
+    description = "Run every lab's tests",
+    tools = { "java", "mvn" },
+    run = "mvn -q test",
+})
 
-[tasks.run]
-description = "Run one lab"
-usage = 'arg "<num>" help="lab number"'
-run = 'mvn -q -pl lab-{{ usage.num }} exec:java'
+task("run", {
+    description = "Run one lab",
+    args = { "num" },
+    tools = { "java", "mvn" },
+    run = function(args)
+        sh({ "mvn", "-q", "-pl", "lab-" .. args.num, "exec:java" })
+    end,
+})
 ```
 
 `.gitignore`: `target/`, `reports/`. Maven writes a `target/` per module, so the single
@@ -219,29 +230,41 @@ slash — keep it that way.
 
 ## Clojure — Leiningen
 
-```toml
-[tools]
-java = "temurin-21"
-leiningen = "latest"
+```lua
+local recipes = require("recipes")
+local tools = require("tools")
+
+tools.use("java", "lein")
 ```
 
 Leiningen has no workspace concept, so each lab keeps its own `project.clj` (this is how
-`bachelors/term-5/programming-java` is laid out) and tasks `cd` into the lab. mise does not
-expand `usage` inside `dir`, so a per-lab task has to `cd` in `run` instead:
+`bachelors/term-5/programming-java` is laid out) and tasks use `{ cwd = "lab-" .. args.num }`
+in `sh(...)`:
 
-```toml
-[tasks."build-lab"]
-description = "Compile one lab"
-usage = 'arg "<num>" help="lab number"'
-run = 'cd "lab-{{ usage.num }}" && lein compile'
+```lua
+task("build-lab", {
+    description = "Compile one lab",
+    args = { "num" },
+    tools = { "java", "lein" },
+    run = function(args)
+        sh({ "lein", "compile" }, { cwd = "lab-" .. args.num })
+    end,
+})
 
-[tasks.run]
-description = "Run one lab"
-usage = '''
-arg "<num>" help="lab number"
-arg "<args>" var=true required=#false help="arguments passed to the program"
-'''
-run = 'cd "lab-{{ usage.num }}" && lein run -- {{ usage.args }}'
+task("run", {
+    description = "Run one lab",
+    args = recipes.extra_arg_specs({ "num" }),
+    tools = { "java", "lein" },
+    run = function(args)
+        local extra = recipes.collect_extra_args(args)
+
+        if #extra > 0 then
+            sh({ "lein", "run", "--", table.unpack(extra) }, { cwd = "lab-" .. args.num })
+        else
+            sh({ "lein", "run" }, { cwd = "lab-" .. args.num })
+        end
+    end,
+})
 ```
 
 A lab whose `project.clj` has `:main ^:skip-aot` compiles nothing under `lein compile`, so
@@ -251,19 +274,20 @@ that task only proves the project resolves; `lein run` or `lein test` actually l
 
 ## Other languages
 
-| Language | Tool | `[tools]` entry |
+| Language | Tool | `baursak/tools.lua` key |
 | --- | --- | --- |
-| Go | go modules | `go = "latest"` |
-| C# / .NET | `dotnet` | `dotnet = "latest"` |
-| Kotlin | Gradle | `java = "temurin-21"`, `gradle = "latest"` |
-| Scala | sbt | `java = "temurin-21"`, `sbt = "latest"` |
-| Zig | `zig build` | `zig = "latest"` |
-| R | Rscript | `r = "latest"` — check `mise registry` first |
-| Haskell | Cabal | `ghc = "latest"` |
-| Node / web | npm or pnpm | `node = "latest"` |
+| Go | go modules | `"go"` |
+| C# / .NET | `dotnet` | `"dotnet"` (or `recipes.dotnet()`) |
+| Kotlin | Gradle | `"java"`, add `"gradle"` to `tools.lua` |
+| Scala | sbt | `"java"`, add `"sbt"` to `tools.lua` |
+| Zig | `zig build` | add `"zig"` to `tools.lua` |
+| R | Rscript | add `"Rscript"` to `tools.lua` |
+| Haskell | Cabal | add `"ghc"` / `"cabal"` to `tools.lua` |
+| Node / web | npm or pnpm | add `"node"` / `"npm"` to `tools.lua` |
 
 Pattern for any of them: one config file at the course root or per lab, a `build` task and a
-`run <num>` task, `sources`/`outputs` declared, outputs gitignored.
+`run <num>` task, `cache = { inputs = ..., outputs = ... }` where outputs are explicit, outputs
+gitignored.
 
 ## When there is no viable build tool
 
@@ -272,7 +296,7 @@ WinAsm `.wap` projects, MASM-only assembly, .NET Framework `.sln`, MathCAD works
 
 - migrate the report only;
 - leave the sources in place under `lab-N/src/` (still kebab-cased);
-- add no `[tools]` entry and no build task for that course;
+- add no build tool declaration and no build task for that course;
 - note it in the commit body and in what you report back to the user.
 
 The report still references the sources with `#code-file(read("./src/lab_1.asm"), name:

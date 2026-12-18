@@ -78,13 +78,13 @@ one copy of the template per lab.
 >
 > **Hard limits. Violating any of these breaks the parallel migration:**
 >
-> - Do not run a build or a compile. No `mise`, `cmake`, `make`, `typst`, `typstyle`,
+> - Do not run a build or a compile. No `bk`, `cmake`, `make`, `typst`, `typstyle`,
 >   `cargo`, `mvn`, `lein`, `uv`, `javac`, `gcc`. Not even to check your work.
 > - Do not run any `git` command. No `git mv`, no `git add`, no commit.
 > - Do not run `pandoc` or `soffice`. Their work is already done.
 > - Do not create, edit, delete or rename **any** file outside `<ABS_PATH_TO_LAB>/`. Not
->   `common.typ`, not the course `mise.toml`, not the course `CMakeLists.txt`, not the root
->   `mise.toml`, not `.gitignore`. Other agents own the rest of this course right now.
+>   `common.typ`, not the course `baursak.lua`, not the course `CMakeLists.txt`, not the root
+>   `baursak.lua`, not `.gitignore`. Other agents own the rest of this course right now.
 > - Do not delete `<ORIGINAL_DOC>` or any `Задание*.docx` / `Варианты*.docx` in your lab
 >   directory. They are the originals and they stay.
 > - Do not edit the files in `src/`. You are migrating a report, not fixing old code.

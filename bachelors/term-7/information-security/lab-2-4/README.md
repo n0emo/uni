@@ -10,13 +10,13 @@
 Запустить сервер:
 
 ```console
-mise run chat-server 2-4
+bk chat-server 2-4
 ```
 
 Запустить клиент:
 
 ```console
-mise run chat-client 2-4
+bk chat-client 2-4
 ```
 
 Обе задачи принимают адрес вторым аргументом (по умолчанию `127.0.0.1:8080`).

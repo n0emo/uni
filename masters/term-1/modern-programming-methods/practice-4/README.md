@@ -116,9 +116,9 @@ Backspace повторяются, если клавишу удерживать.
 ## Сборка и запуск
 
 ```sh
-mise run build  # сборка
-mise run run    # запуск
-mise run test   # тесты
+bk build  # сборка
+bk run    # запуск
+bk test   # тесты
 ```
 
 ## Тесты

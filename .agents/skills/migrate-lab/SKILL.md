@@ -1,12 +1,11 @@
 ---
 name: migrate-lab
-description: Migrate one university lab from the legacy layout (LibreOffice/Word report, justfile or no build at all) to the current one — a Typst report on @local/pgups, a mise.toml with the language's real build tool (CMake, Cargo, uv, Maven, Leiningen), and kebab-case directories. Use when asked to migrate, modernize, or "typst-ify" a lab, practice, or course project in this repo.
+description: Migrate one university lab from the legacy layout (LibreOffice/Word report, justfile or no build at all) to the current one — a Typst report on @local/pgups, a baursak.lua with the language's real build tool (CMake, Cargo, uv, Maven, Leiningen), and kebab-case directories. Use when asked to migrate, modernize, or "typst-ify" a lab, practice, or course project in this repo.
 ---
 
 # Migrating a single lab
 
-Migrate **one lab at a time**. A lab is done when its report compiles to PDF via `mise run
-report <num>` and (if it has code) its sources build via the course's build task.
+Migrate **one lab at a time**. A lab is done when its report compiles to PDF via `bk report <num>` and (if it has code) its sources build via the course's build task.
 
 For a whole course, use [migrate-discipline](../migrate-discipline/SKILL.md) to share
 scaffolding, author the labs independently, and verify them together.
@@ -18,7 +17,7 @@ migrated) whenever something here is ambiguous — term-1 is the reference imple
 
 ```
 bachelors/term-N/<course-kebab-case>/
-├── mise.toml          # course-level tasks (create on the first lab of the course)
+├── baursak.lua        # course-level tasks (create on the first lab of the course)
 ├── common.typ         # shared pgups report preamble (likewise)
 ├── .gitignore         # build/, reports/, plus language-specific outputs
 ├── CMakeLists.txt     # only for CMake courses: add_subdirectory(lab-N) per lab
@@ -140,62 +139,51 @@ typstyle --inplace --line-width 100 --wrap-text lab-1/report.typ
 
 ### 5. Give the code a real build tool
 
-One build tool per language, declared in the course `mise.toml` `[tools]` so it is pinned:
-CMake for C/C++, Cargo for Rust, uv for Python, Maven for Java, Leiningen for Clojure. Exact
-`[tools]` entries, config file skeletons and task definitions per language:
-`references/build-tools.md`.
+One build tool per language, declared via `tools.use(...)` from root `baursak/tools.lua` so
+`bk --doctor` checks what is missing: CMake for C/C++, Cargo for Rust, uv for Python, Maven
+for Java, Leiningen for Clojure. Exact tool keys, config file skeletons and task definitions
+per language: `references/build-tools.md`.
 
-Delete the legacy `justfile` once its recipes are covered by mise tasks.
+Delete the legacy `justfile` once its recipes are covered by Baursak tasks.
 
-### 6. Wire up mise
+### 6. Wire up baursak
 
-Course `mise.toml` — the `report`/`report-all` pair is identical in every course, copy it and
-adjust the range:
+Course `baursak.lua` — reuse `recipes.reports(...)` from root `baursak/recipes.lua`:
 
-```toml
-[tasks."ensure-reports-dir"]
-extends = "mkdir"
+```lua
+local recipes = require("recipes")
 
-[tasks.report]
-description = "Compile one lab's report to PDF"
-usage = 'arg "<num>" help="lab number (1-7)"'
-depends = [{ task = "ensure-reports-dir", args = ["reports"] }]
-run = 'typst compile --root . "lab-{{ usage.num }}/report.typ" "reports/lab-{{ usage.num }}.pdf"'
-
-[tasks."report-all"]
-description = "Compile every lab's report"
-depends = [
-  { task = "report", args = ["1"] },
-  { task = "report", args = ["2"] },
-]
+recipes.reports({
+    prefix = "lab",
+    items = { "1", "2" },
+    report_description = "Compile one lab's report to PDF",
+    all_description = "Compile every lab's report",
+})
 ```
 
-Extend `report-all` with the new lab's number. Prefer `extends` on a root task template
-(`mkdir`, `cmake:configure`, `cmake:build`, `typst:compile`) over repeating raw invocations;
-declare `sources`/`outputs` on build tasks so mise can skip them.
-
-Register the course in the root `mise.toml` — once per course, alphabetically, `./`-prefixed
-with a trailing slash:
-
-```toml
-[monorepo]
-config_roots = [
-  "./bachelors/term-2/programming-c/",
-]
-```
+Extend `items` with the new lab's number. Prefer helpers in `baursak/recipes.lua` and
+`baursak/tools.lua` over duplicating raw `typst compile` or `cmake` invocations; declare
+`cache = { inputs = ..., outputs = ... }` on repeatable tasks with explicit outputs so Baursak can
+skip them safely.
 
 A course `.gitignore` with at least `build/` and `reports/` (plus `target/`, `.venv/`, `out/`
 as the language requires).
 
+Courses under `bachelors/term-*/*` and `masters/term-*/*` are automatically discovered by
+root `baursak/workspace.lua` — verify with `bk --members` (extend `members` only if adding
+a new directory depth).
+
 ### 7. Verify
 
-Run from inside the course directory, not the repo root:
+Run from inside the course directory (or via qualified workspace selector like
+`bk //bachelors/term-N/<course>:report 1`):
 
 ```bash
 cd bachelors/term-N/<course>
-mise tasks          # the new tasks are listed
-mise run report 1   # exits 0, reports/lab-1.pdf appears
-mise run build      # if the lab has code
+bk --list       # the new tasks are listed
+bk --doctor     # declared tools pass or print install hints
+bk report 1     # exits 0, reports/lab-1.pdf appears
+bk build        # if the lab has code
 ```
 
 Open the PDF and check it against the original `.docx` — same sections, figures present,
@@ -223,5 +211,5 @@ alongside it as the original.
 - [ ] `.wmf`/`.emf` gone; figures render
 - [ ] `typstyle --line-width 100` clean
 - [ ] Build tool config present; legacy `justfile` deleted
-- [ ] Course `mise.toml` has the lab in `report-all`; course in root `config_roots`
-- [ ] `mise run report <n>` and `mise run build` both succeed
+- [ ] Course `baursak.lua` has the lab in `items` for `report-all`; `bk --members` includes the course
+- [ ] `bk report <n>` and `bk build` both succeed

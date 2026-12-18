@@ -10,11 +10,11 @@
 Из корня дисциплины (на уровень выше):
 
 ```sh
-mise run abstract      # reports/abstract.pdf
-mise run presentation  # reports/presentation.pdf
-mise run speaker-notes # reports/speaker-notes.pdf
-mise run build         # все три документа
-mise run fmt           # форматирование Typst
+bk abstract      # reports/abstract.pdf
+bk presentation  # reports/presentation.pdf
+bk speaker-notes # reports/speaker-notes.pdf
+bk build         # все три документа
+bk fmt           # форматирование Typst
 ```
 
 - `config.typ` — общие сведения, тема и необязательная дата презентации.
