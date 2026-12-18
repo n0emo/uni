@@ -1,0 +1,6 @@
+/.baursak/
+/baursak/native/target/
+/baursak/native/raylib.so
+/baursak/native/raylib.dylib
+/meta/
+/reports/

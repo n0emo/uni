@@ -37,6 +37,7 @@ config_roots = [
   "./bachelors/term-8/information-system-architecture/",
   "./bachelors/term-8/metrology-standardization-certification/",
   "./bachelors/thesis/",
+  "./masters/practice/",
   "./masters/term-1/data-and-application-integration-models/",
   "./masters/term-1/foreign-language/",
   "./masters/term-1/information-society-problems/",
