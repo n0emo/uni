@@ -2,5 +2,10 @@
 /baursak/native/target/
 /baursak/native/raylib.so
 /baursak/native/raylib.dylib
+/baursak/native/assets.so
+/baursak/native/assets.dylib
+/build/
 /meta/
 /reports/
+*.blend1
+*.blend@

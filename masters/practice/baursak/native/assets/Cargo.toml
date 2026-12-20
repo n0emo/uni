@@ -1,0 +1,8 @@
+[package]
+name = "assets-deps"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+asset-pipeline-lua = { git = "https://github.com/jedragons/asset-pipeline.git", rev = "13d27d380eb4a4a6520910b7e780a39e38073a8f" }
