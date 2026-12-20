@@ -1,135 +1,274 @@
 local rl = require("raylib")
-
-local audio = require("game.audio")
-local scene = require("game.scene")
-local sprite = require("game.sprite")
-
-local hud = {}
-
-local COLOR_BAR = rl.get_color(0x110e22e0)
-local COLOR_CARD = rl.get_color(0x191532e8)
-local COLOR_BORDER = rl.get_color(0x52458cff)
-local COLOR_TITLE = rl.get_color(0x81efffff)
-local COLOR_GOLD = rl.get_color(0xffc85cff)
-local COLOR_CORAL = rl.get_color(0xff6b84ff)
-local COLOR_WHITE = rl.get_color(0xfff4e6ff)
-local COLOR_MUTED = rl.get_color(0xb7b0d6ff)
-local COLOR_OK = rl.get_color(0x6ee7b7ff)
-
-local function draw_pill(x, y, label, count)
-    local text = count > 0 and string.format("%s x%d", label, count) or label
-    local width = rl.measure_text(text, 15) + 20
-
-    rl.draw_rectangle(x, y, width, 26, COLOR_CARD)
-    rl.draw_rectangle_lines(x, y, width, 26, count > 0 and COLOR_OK or COLOR_BORDER)
-    rl.draw_text(text, x + 10, y + 6, 15, count > 0 and COLOR_OK or COLOR_MUTED)
-
-    return x + width + 8
+local v, v3, rect = rl.Vector2.new, rl.Vector3.new, rl.Rectangle.new
+local ui = {
+    ink = 0x080f22ff,
+    panelFill = 0x101c32ff,
+    paper = 0xfff6e5ff,
+    blue = 0xa2bad5ff,
+    ice = 0x75eddaff,
+    gold = 0xffba66ff,
+    coral = 0xff856fff,
+}
+local colors = {}
+local function color(c)
+    if not colors[c] then
+        colors[c] = rl.get_color(c)
+    end
+    return colors[c]
+end
+ui.color = color
+function ui.ease(x)
+    x = math.max(0, math.min(1, x))
+    return x * x * (3 - 2 * x)
+end
+function ui.mix(a, b, t)
+    return a + (b - a) * t
 end
 
-local function draw_object_labels(camera, hovered_id, width, height)
-    for _, item in ipairs(scene.items) do
-        local world = rl.Vector3.new(item.position[1], item.position[2] + 1.45, item.position[3])
-        local screen = rl.get_world_to_screen(world, camera)
-
-        if screen.x > 20 and screen.x < width - 20 and screen.y > 56 and screen.y < height - 90 then
-            local hovered = (hovered_id == item.id)
-            local tw = rl.measure_text(item.title, 16)
-            local lx = math.floor(screen.x - tw * 0.5)
-            local ly = math.floor(screen.y)
-
-            rl.draw_rectangle(lx - 8, ly - 5, tw + 16, 26, COLOR_CARD)
-            rl.draw_rectangle_lines(lx - 8, ly - 5, tw + 16, 26, hovered and COLOR_GOLD or COLOR_BORDER)
-            rl.draw_text(item.title, lx, ly, 16, hovered and COLOR_GOLD or COLOR_WHITE)
-        end
-    end
+local function target(w, h)
+    local rt = rl.load_render_texture(w, h)
+    rl.set_texture_filter(rt.texture, rl.TEXTURE_FILTER_BILINEAR)
+    return rt
 end
 
-local function draw_sprite_preview(sp, width, height)
-    if not sp or not sp.texture then
-        return
-    end
-
-    local frame = sprite.current_frame(sp)
-    if not frame then
-        return
-    end
-
-    local card_w, card_h = 200, 128
-    local cx = width - card_w - 18
-    local cy = height - card_h - 52
-
-    rl.draw_rectangle(cx, cy, card_w, card_h, COLOR_CARD)
-    rl.draw_rectangle_lines(cx, cy, card_w, card_h, COLOR_BORDER)
-
-    rl.draw_text("ASEPRITE LIVE", cx + 12, cy + 10, 14, COLOR_TITLE)
-
-    local src = rl.Rectangle.new(frame.x, frame.y, frame.w, frame.h)
-    local dst = rl.Rectangle.new(cx + 12, cy + 32, 82, 82)
-    rl.draw_texture_pro(sp.texture, src, dst, rl.Vector2.new(0, 0), 0.0, rl.WHITE)
-
-    local tag = (sp.current_anim or "default"):gsub("^[^%-]+%-", "")
-    rl.draw_text(tag, cx + 104, cy + 36, 17, COLOR_GOLD)
-    rl.draw_text(string.format("Frame %d/%d", frame.index, frame.count), cx + 104, cy + 60, 14, COLOR_WHITE)
-    rl.draw_text(sp.direction or "forward", cx + 104, cy + 80, 14, COLOR_MUTED)
-    rl.draw_text("[Tab] Next tag", cx + 104, cy + 100, 13, COLOR_TITLE)
+function ui.tree_frame()
+    local frame = json.decode(fs.read("build/assets/sprites/tree.json")).frames["tree-0"]
+    assert(frame and frame.w == 6 * frame.h, "Ожидается полоса из шести значков")
+    return frame
 end
 
-local function draw_hover_tooltip(hovered, width, height)
-    if not hovered then
-        return
+function ui.load()
+    local chars = {}
+    for i = 32, 126 do
+        chars[#chars + 1] = i
     end
-
-    local card_w = math.min(580, width - 260)
-    local card_h = 84
-    local cx = 18
-    local cy = height - card_h - 52
-
-    rl.draw_rectangle(cx, cy, card_w, card_h, COLOR_CARD)
-    rl.draw_rectangle_lines(cx, cy, card_w, card_h, COLOR_GOLD)
-
-    local header = string.format("%s  ->  Click to open in %s", hovered.title, hovered.app_label)
-    rl.draw_text(header, cx + 14, cy + 12, 18, COLOR_GOLD)
-    rl.draw_text(hovered.source, cx + 14, cy + 36, 15, COLOR_TITLE)
-    rl.draw_text(hovered.hint, cx + 14, cy + 58, 14, COLOR_WHITE)
+    for i = 1040, 1103 do
+        chars[#chars + 1] = i
+    end
+    for _, i in utf8.codes("ёЁ«»—–·×→") do
+        chars[#chars + 1] = i
+    end
+    local points = rl.int.array(#chars)
+    for i, n in ipairs(chars) do
+        points:set(i, n)
+    end
+    local function font(name, size)
+        local f = rl.load_font_ex("assets/fonts/" .. name .. ".ttf", size, points, #chars)
+        assert(f.glyph_count == #chars, name)
+        rl.set_texture_filter(f.texture, rl.TEXTURE_FILTER_BILINEAR)
+        return f
+    end
+    local resolve = rl.load_shader(nil, "assets/stage/resolve.fs")
+    assert(resolve.id ~= rl.rl_get_shader_id_default(), "FXAA")
+    local sky = rl.load_shader(nil, "assets/stage/dusk.fs")
+    local cutout = rl.load_shader(nil, "assets/stage/mascot.fs")
+    assert(
+        sky.id ~= rl.rl_get_shader_id_default() and cutout.id ~= rl.rl_get_shader_id_default(),
+        "Ошибка компиляции GLSL"
+    )
+    local images = {}
+    images.tree = rl.load_texture("build/assets/sprites/tree.png")
+    for _, name in ipairs({ "background", "client-elf", "counter-table", "sword-forged", "sword-heated" }) do
+        images[name] = rl.load_texture("assets/examples/" .. name .. ".png")
+        assert(rl.is_texture_valid(images[name]), name)
+    end
+    return {
+        canvas = target(1600, 900),
+        panels = {},
+        images = images,
+        treeFrame = ui.tree_frame(),
+        fonts = {
+            display = font("Unbounded", 102),
+            body = font("GolosText", 46),
+            mono = font("JetBrainsMono", 42),
+        },
+        cutout = cutout,
+        alphaCutout = true,
+        resolve = resolve,
+        sky = sky,
+        phase = rl.get_shader_location(sky, "phase"),
+    }
 end
 
-function hud.draw(state, camera)
-    local width = rl.get_screen_width()
-    local height = rl.get_screen_height()
-    local counts = state.assets.reload_counts
+function ui.unload(u)
+    for _, f in pairs(u.fonts) do
+        rl.unload_font(f)
+    end
+    for _, tex in pairs(u.images) do
+        rl.unload_texture(tex)
+    end
+    for _, rt in pairs(u.panels) do
+        rl.unload_render_texture(rt)
+    end
+    rl.unload_render_texture(u.canvas)
+    rl.unload_shader(u.sky)
+    rl.unload_shader(u.resolve)
+    rl.unload_shader(u.cutout)
+end
 
-    draw_object_labels(camera, state.hovered and state.hovered.id or nil, width, height)
+function ui.present(u, dest)
+    local tex = u.canvas.texture
+    rl.begin_shader_mode(u.resolve)
+    ui.image(tex, dest.x, dest.y, dest.width, dest.height, 0, 0, tex.width, -tex.height)
+    rl.end_shader_mode()
+end
 
-    -- Top bar.
-    rl.draw_rectangle(0, 0, width, 48, COLOR_BAR)
-    rl.draw_text("BAURSAK 3D LIVE DEMO", 18, 12, 22, COLOR_TITLE)
+function ui.viewport(u)
+    local w, h = rl.get_screen_width(), rl.get_screen_height()
+    local k = math.max(0.001, math.min(w / 1600, h / 900))
+    u.dest = rect((w - 1600 * k) * 0.5, (h - 900 * k) * 0.5, 1600 * k, 900 * k)
+    local m = rl.get_mouse_position()
+    u.mouse = v((m.x - u.dest.x) / k, (m.y - u.dest.y) / k)
+    u.previousHot = u.hot
+    u.hot = nil
+end
 
-    local px = 310
-    px = draw_pill(px, 11, "Blender", counts.models)
-    px = draw_pill(px, 11, "Aseprite", counts.sprites)
-    px = draw_pill(px, 11, "FamiStudio", counts.audio)
-    draw_pill(px, 11, "GLSL", counts.shaders)
+function ui.hit(u, id, x, y, w, h)
+    if rl.check_collision_point_rec(u.mouse, rect(x, y, w, h)) then
+        u.hot = id
+        return true
+    end
+    return false
+end
 
-    local music_name = audio.current_music_name(state.assets.audio)
-    local audio_label = state.assets.audio.muted
-        and "Audio: MUTED"
-        or ("Music: " .. music_name)
-    local aw = rl.measure_text(audio_label, 16)
-    rl.draw_text(audio_label, width - aw - 18, 16, 16, state.assets.audio.muted and COLOR_CORAL or COLOR_GOLD)
+function ui.box(x, y, w, h, c, r)
+    if r then
+        rl.draw_rectangle_rounded(rect(x, y, w, h), math.min(1, 2 * r / math.min(w, h)), 10, color(c))
+    else
+        rl.draw_rectangle_rec(rect(x, y, w, h), color(c))
+    end
+end
+function ui.line(x, y, x2, y2, c, w)
+    rl.draw_line_ex(v(x, y), v(x2, y2), w or 2, color(c))
+end
+function ui.dot(x, y, r, c)
+    rl.draw_circle_v(v(x, y), r, color(c))
+end
+function ui.ring(x, y, r, c)
+    rl.draw_circle_lines_v(v(x, y), r, color(c))
+end
+function ui.star(x, y, r, c)
+    ui.line(x - r, y, x + r, y, c, 1.5)
+    ui.line(x, y - r, x, y + r, c, 1.5)
+    ui.dot(x, y, r * 0.28, c)
+end
 
-    draw_hover_tooltip(state.hovered, width, height)
-    draw_sprite_preview(state.assets.sprite, width, height)
+function ui.text(u, s, x, y, size, c, font, anchor, maxWidth)
+    local f = u.fonts[font or "body"]
+    local w = rl.measure_text_ex(f, s, size, 0).x
+    if maxWidth and w > maxWidth then
+        size = size * maxWidth / w
+        w = maxWidth
+    end
+    rl.draw_text_ex(f, s, v(x - w * (anchor or 0), y), size, 0, color(c or ui.paper))
+    return w
+end
 
-    -- Bottom controls bar.
-    rl.draw_rectangle(0, height - 38, width, 38, COLOR_BAR)
-    rl.draw_text(
-        "LMB Open Project   |   RMB / Arrows Orbit   |   Wheel Zoom   |   Tab Tag   |   Space SFX   |   M Mute   |   R Reset   |   F5 Reload",
-        18,
-        height - 26,
-        15,
-        COLOR_MUTED
+function ui.image(tex, x, y, w, h, sx, sy, sw, sh)
+    rl.draw_texture_pro(
+        tex,
+        rect(sx or 0, sy or 0, sw or tex.width, sh or tex.height),
+        rect(x, y, w, h),
+        v(),
+        0,
+        rl.WHITE
     )
 end
 
-return hud
+function ui.sky(u, time, light, horizon, x)
+    rl.set_shader_value(u.sky, u.phase, string.pack("ffff", time, light, horizon, x), rl.SHADER_UNIFORM_VEC4)
+    rl.begin_shader_mode(u.sky)
+    rl.draw_rectangle(0, 0, 1600, 900, rl.WHITE)
+    rl.end_shader_mode()
+end
+
+function ui.window(u, title, w, h)
+    ui.box(0, 0, w, h, 0x7093afef, 19)
+    ui.box(2, 2, w - 4, h - 4, ui.ink, 18)
+    ui.box(2, 2, w - 4, 60, 0x1b2c47ff, 18)
+    ui.box(2, 42, w - 4, 20, 0x1b2c47ff)
+    for i, c in ipairs({ ui.coral, ui.gold, ui.ice }) do
+        ui.dot(i * 23 + 10, 31, 6, c)
+    end
+    ui.text(u, title, w / 2, 15, 28, ui.paper, "mono", 0.5, w - 212)
+end
+
+-- Render the editor at its native resolution before entering the main framebuffer.
+function ui.panel(u, id, w, h, draw)
+    local rt = u.panels[id]
+    if not rt then
+        rt = target(w, h)
+        u.panels[id] = rt
+    end
+    rl.begin_texture_mode(rt)
+    rl.clear_background(rl.BLANK)
+    draw(w, h)
+    rl.end_texture_mode()
+    return rt.texture
+end
+
+-- One world unit per logical pixel at z=0. Clipping planes stay in raylib's default range.
+function ui.world(x, y, z)
+    return v3((x - 800) / 100, (450 - y) / 100, (z or 0) / 100)
+end
+-- Use the same four vertices for rendering and ray picking, including during transitions.
+function ui.plane(u, tex, x, y, z, w, h, yaw, pitch)
+    local a, b = math.sin(yaw), math.cos(yaw)
+    local c, d = math.sin(pitch), math.cos(pitch)
+    local function corner(i, j)
+        local dx, dy = (i - 0.5) * w, (j - 0.5) * h
+        return ui.world(x + dx * b + dy * c * a, y + dy * d, z - dx * a + dy * c * b)
+    end
+    local tl, bl, br, tr = corner(0, 0), corner(0, 1), corner(1, 1), corner(1, 0)
+    local right, down = rl.vector3_subtract(tr, tl), rl.vector3_subtract(bl, tl)
+    local normal = rl.vector3_cross_product(down, right)
+    if rl.vector_3dot_product(normal, rl.vector3_subtract(u.view.position, tl)) < 0 then
+        tl, bl, br, tr = tr, br, bl, tl
+        right = rl.vector3_negate(right)
+    end
+    local function vertex(p, i, j)
+        rl.rl_tex_coord2f(i, j)
+        rl.rl_vertex3f(p.x, p.y, p.z)
+    end
+    rl.rl_set_texture(tex.id)
+    rl.rl_begin(rl.RL_QUADS)
+    rl.rl_color4ub(255, 255, 255, 255)
+    vertex(tl, 0, 1)
+    vertex(bl, 0, 0)
+    vertex(br, 1, 0)
+    vertex(tr, 1, 1)
+    rl.rl_end()
+    rl.rl_set_texture(0)
+    local ray = rl.get_screen_to_world_ray_ex(u.mouse, u.view, 1600, 900)
+    local hit = rl.get_ray_collision_quad(ray, tl, bl, br, tr)
+    if hit.hit then
+        local delta = rl.vector3_subtract(hit.point, tl)
+        return rl.vector_3dot_product(delta, right) * tex.width / rl.vector_3dot_product(right, right),
+            rl.vector_3dot_product(delta, down) * tex.height / rl.vector_3dot_product(down, down)
+    end
+end
+
+function ui.code(u, lines, x, y, size, gap, active)
+    for i, line in ipairs(lines) do
+        local top = y + (i - 1) * gap
+        if active == i then
+            ui.box(x - 8, top - 4, 690, gap, 0x244660ff, 6)
+        end
+        ui.text(u, tostring(i), x + 27, top, size * 0.83, 0x71879fff, "mono", 1)
+        local left = x + 55
+        while #line > 0 do
+            local token = line:match('^"[^"]*"') or line:match("^[%w_]+") or line:match("^ +") or line:sub(1, 1)
+            local tint = ui.paper
+            if token:sub(1, 1) == '"' then
+                tint = ui.gold
+            elseif token == "local" or token == "function" or token == "end" or token == "return" then
+                tint = ui.coral
+            elseif token:match("^%a") then
+                tint = ui.ice
+            end
+            left = left + ui.text(u, token, left, top, size, tint, "mono")
+            line = line:sub(#token + 1)
+        end
+    end
+end
+return ui

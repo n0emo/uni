@@ -6,6 +6,8 @@ local sprite = require("game.sprite")
 local assets = {}
 
 assets.model_specs = {
+    { id = "baursak", path = "build/assets/models/baursak.glb" },
+    { id = "skillet", path = "build/assets/models/skillet.glb" },
     { id = "totem", path = "build/assets/models/totem.glb", use_sprite_texture = false },
     { id = "sprite_cube", path = "build/assets/models/sprite-cube.glb", use_sprite_texture = true },
     { id = "speaker", path = "build/assets/models/speaker.glb", use_sprite_texture = false },
@@ -59,7 +61,12 @@ end
 local function compute_stamps()
     return {
         shaders = text_stamp({ assets.paths.shader_vs, assets.paths.shader_fs }),
-        sprites = file_stamp({ assets.paths.sprite_png, assets.paths.sprite_json }),
+        sprites = file_stamp({
+            assets.paths.sprite_png,
+            assets.paths.sprite_json,
+            "build/assets/sprites/tree.png",
+            "build/assets/sprites/tree.json",
+        }),
         models = file_stamp(model_paths()),
         audio = file_stamp({ assets.paths.audio_manifest }),
     }
@@ -88,24 +95,37 @@ local function bind_sprite_to_textured_models(store)
 end
 
 function assets.load()
-    local sh = shader.load(assets.paths.shader_vs, assets.paths.shader_fs)
-    local sp = sprite.load(assets.paths.sprite_png, assets.paths.sprite_json)
-    local md = models.load_all(assets.model_specs, sh.handle, sp.texture)
-    local au = audio.load(assets.paths.audio_manifest)
-
     return {
-        shader = sh,
-        sprite = sp,
-        models = md,
-        audio = au,
+        models = {},
         stamps = compute_stamps(),
-        reload_counts = {
-            shaders = 0,
-            sprites = 0,
-            models = 0,
-            audio = 0,
-        },
+        reload_counts = { shaders = 0, sprites = 0, models = 0, audio = 0 },
     }
+end
+
+-- Export is a bk dependency. Actual GPU and audio resources enter on cue.
+function assets.ensure(store, step)
+    if step >= 1 and not store.sprite then
+        store.sprite = sprite.load(assets.paths.sprite_png, assets.paths.sprite_json)
+    end
+    if step >= 2 and not store.audio then
+        store.audio = audio.load(assets.paths.audio_manifest, true)
+    end
+    if step >= 3 and not next(store.models) then
+        store.models = models.load_all(assets.model_specs, nil, nil)
+    end
+    if step < 4 and store.shader then
+        -- Rewind the reveal with the models' original materials.
+        for _, entry in pairs(store.models) do
+            models.restore(entry)
+        end
+        shader.unload(store.shader)
+        store.shader = nil
+    end
+    if step >= 4 and not store.shader then
+        store.shader = shader.load(assets.paths.shader_vs, assets.paths.shader_fs)
+        bind_shader_to_all(store)
+        bind_sprite_to_textured_models(store)
+    end
 end
 
 function assets.sync(store)
@@ -113,7 +133,7 @@ function assets.sync(store)
     local reloaded = {}
     local errors = {}
 
-    if latest.shaders ~= store.stamps.shaders then
+    if store.shader and latest.shaders ~= store.stamps.shaders then
         store.stamps.shaders = latest.shaders
         local next_shader, err = shader.reload(store.shader, assets.paths.shader_vs, assets.paths.shader_fs)
         if err then
@@ -126,22 +146,24 @@ function assets.sync(store)
         end
     end
 
-    if latest.sprites ~= store.stamps.sprites then
+    if store.sprite and latest.sprites ~= store.stamps.sprites then
         store.stamps.sprites = latest.sprites
         local next_sprite, err = sprite.reload(store.sprite, assets.paths.sprite_png, assets.paths.sprite_json)
         if err then
             errors[#errors + 1] = "sprites: " .. err
         else
             store.sprite = next_sprite
-            bind_sprite_to_textured_models(store)
+            if store.shader then
+                bind_sprite_to_textured_models(store)
+            end
             store.reload_counts.sprites = store.reload_counts.sprites + 1
             reloaded[#reloaded + 1] = "sprites"
         end
     end
 
-    if latest.models ~= store.stamps.models then
+    if next(store.models) and latest.models ~= store.stamps.models then
         store.stamps.models = latest.models
-        local sprite_tex = store.sprite and store.sprite.texture or nil
+        local sprite_tex = store.shader and store.sprite and store.sprite.texture or nil
         local shader_handle = store.shader and store.shader.handle or nil
         local next_models, err = models.reload_all(store.models, assets.model_specs, shader_handle, sprite_tex)
         if err then
@@ -153,7 +175,7 @@ function assets.sync(store)
         end
     end
 
-    if latest.audio ~= store.stamps.audio then
+    if store.audio and latest.audio ~= store.stamps.audio then
         store.stamps.audio = latest.audio
         local next_audio, err = audio.reload(store.audio, assets.paths.audio_manifest)
         if err then

@@ -38,8 +38,10 @@ task("assets:models", {
     description = "Export Blender 3D models to GLB",
     tools = { "blender" },
     cache = {
-        inputs = { "assets/models/scene.blend", "baursak/native/assets.so" },
+        inputs = { "assets/models/scene.blend", "assets/models/kitchen.blend", "baursak/pipeline.lua", "baursak/native/assets.so" },
         outputs = {
+            "build/assets/models/baursak.glb",
+            "build/assets/models/skillet.glb",
             "build/assets/models/totem.glb",
             "build/assets/models/sprite-cube.glb",
             "build/assets/models/speaker.glb",
@@ -63,6 +65,8 @@ task("assets:sprites", {
         outputs = {
             "build/assets/sprites/mascot.png",
             "build/assets/sprites/mascot.json",
+            "build/assets/sprites/tree.png",
+            "build/assets/sprites/tree.json",
         },
     },
     run = function()
@@ -167,5 +171,14 @@ task("check", {
     tools = { "cargo", "cmake", compiler },
     run = function()
         dofile("baursak/check.lua")
+    end,
+})
+
+task("rehearsal", {
+    description = "Render all cues to build/rehearsal without opening editors",
+    depends = { "assets" },
+    tools = demo_tools,
+    run = function()
+        dofile("baursak/rehearsal.lua")
     end,
 })

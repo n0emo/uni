@@ -21,10 +21,22 @@ local function macos_command(kind, target)
 end
 
 local function linux_command(kind, target)
-    if kind == "blender" and has_cmd("blender") then
+    if kind == "shader" then
+        for _, editor in ipairs({ os.getenv("VISUAL") or "", "kate", "code", "gedit" }) do
+            if editor ~= "" and has_cmd(editor) then
+                return { editor, target }
+            end
+        end
+    elseif kind == "blender" and has_cmd("blender") then
         return { "blender", target }
-    elseif kind == "aseprite" and has_cmd("aseprite") then
-        return { "aseprite", target }
+    elseif kind == "aseprite" then
+        local path = os.getenv("ASEPRITE") or ((os.getenv("HOME") or "") .. "/AppImages/aseprite.appimage")
+        if has_cmd("aseprite") then
+            return { "aseprite", target }
+        end
+        if fs.exists(path) then
+            return { path, target }
+        end
     elseif kind == "famistudio" then
         local env_bin = os.getenv("FAMISTUDIO")
         if env_bin and env_bin ~= "" then

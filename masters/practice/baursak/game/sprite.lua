@@ -167,6 +167,18 @@ function sprite.update(s, dt)
     end
 end
 
+function sprite.tag(s, tag)
+    if not s then
+        return
+    end
+    for _, name in ipairs(s.animation_names) do
+        if name:match("-" .. tag .. "$") then
+            select_animation(s, name)
+            return
+        end
+    end
+end
+
 function sprite.next_animation(s)
     if not s or #s.animation_names <= 1 then
         return s and s.current_anim or nil

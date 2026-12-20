@@ -1,6 +1,8 @@
 local pipeline = {}
 
 pipeline.models = {
+    { object = "Baursak", blend = "assets/models/kitchen.blend", output = "build/assets/models/baursak.glb" },
+    { object = "Skillet", blend = "assets/models/kitchen.blend", output = "build/assets/models/skillet.glb" },
     { object = "Totem", output = "build/assets/models/totem.glb" },
     { object = "SpriteCube", output = "build/assets/models/sprite-cube.glb" },
     { object = "Speaker", output = "build/assets/models/speaker.glb" },
@@ -34,7 +36,7 @@ function pipeline.build_models()
     for _, entry in ipairs(pipeline.models) do
         ensure_dir(entry.output)
         local result = assets.blender.glb({
-            blend = "assets/models/scene.blend",
+            blend = entry.blend or "assets/models/scene.blend",
             object = entry.object,
             output = entry.output,
         })
@@ -52,6 +54,11 @@ function pipeline.build_sprites()
         json = "build/assets/sprites/mascot.json",
     })
     print_warnings(result)
+    print_warnings(assets.aseprite.atlas({
+        files = { "assets/sprites/tree.aseprite" },
+        png = "build/assets/sprites/tree.png",
+        json = "build/assets/sprites/tree.json",
+    }))
 end
 
 function pipeline.build_shader(source, stage, output, depfile)

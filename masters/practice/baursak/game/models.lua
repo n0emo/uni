@@ -4,7 +4,7 @@ local models = {}
 
 local ALBEDO_SLOT = rl.MATERIAL_MAP_ALBEDO + 1
 
-local function unload_entry(entry)
+function models.restore(entry)
     if not entry or not entry.model or not rl.is_model_valid(entry.model) then
         return
     end
@@ -24,7 +24,13 @@ local function unload_entry(entry)
 
         rl.Material.write(entry.model.materials, i, mat)
     end
+end
 
+local function unload_entry(entry)
+    if not entry or not entry.model then
+        return
+    end
+    models.restore(entry)
     rl.unload_model(entry.model)
     entry.model = nil
 end

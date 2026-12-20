@@ -5,7 +5,7 @@ local live = {}
 
 local hotkeys = {
     [rl.KEY_F6] = "check",
-    [rl.KEY_F7] = "report",
+    [rl.KEY_F7] = fs.exists("report.typ") and "report" or nil,
 }
 
 local function clear_game()
@@ -76,15 +76,18 @@ local function has_running_asset_jobs(jobs)
     return false
 end
 
-local function draw_banner(message, is_error)
+local function draw_banner(state, message, is_error)
     local width = rl.get_screen_width()
-    local line = message:match("game/([^\n]+%.lua:%d+:[^\n]*)")
-        or message:match("[^\n]+")
-        or "Error"
+    local line = message:match("game/([^\n]+%.lua:%d+:[^\n]*)") or message:match("[^\n]+") or "Error"
 
-    local y = 48
-    rl.draw_rectangle(0, y, width, 30, rl.get_color(0x0b0918e6))
-    rl.draw_text(line:sub(1, 130), 18, y + 6, 17, is_error and rl.PINK or rl.SKYBLUE)
+    local y = 4
+    if state then
+        local ui = require("game.hud")
+        ui.box(0, y, width, 34, ui.ink)
+        ui.text(state.ui, line, 16, y + 3, 23, is_error and ui.coral or ui.ice, "mono", 0, width - 32)
+    else
+        rl.draw_text(line:sub(1, 130), 18, y + 6, 17, rl.PINK)
+    end
 end
 
 local function loop(startup)
@@ -106,10 +109,19 @@ local function loop(startup)
             return
         end
 
-        local ok, handle = pcall(run, name, {}, { async = true })
+        -- Isolate native Lua failures from raylib's rendering VM during a live edit.
+        local ok, handle
+        if name:match("^assets:") then
+            ok, handle = pcall(sh, { "bk", name }, { async = true, check = false, capture = true })
+        else
+            ok, handle = pcall(run, name, {}, { async = true })
+        end
         if ok then
             jobs[name] = { handle = handle, label = label or name }
-            status("Building " .. (label or name) .. "...")
+            if game then
+                game.event(state, name, "start")
+            end
+            print(name .. " started")
         else
             problem = tostring(handle)
             print(problem)
@@ -138,7 +150,9 @@ local function loop(startup)
                 local candidate, err = reload_game()
                 if candidate then
                     game, problem = candidate, nil
-                    status("Lua game code reloaded")
+                    if state then
+                        status("Lua  /  обновлено")
+                    end
                 else
                     problem = err
                     print(problem)
@@ -166,7 +180,7 @@ local function loop(startup)
                         print(problem)
                     elseif reloaded and #reloaded > 0 then
                         problem = nil
-                        status("Hot-reloaded: " .. table.concat(reloaded, ", "))
+                        print("Reloaded", table.concat(reloaded, ", "))
                     end
                 else
                     problem = tostring(reloaded)
@@ -185,23 +199,35 @@ local function loop(startup)
             if not job.handle:is_running() then
                 local ok, err = pcall(job.handle.wait, job.handle)
                 jobs[name] = nil
+                if ok and type(err) == "table" and err.ok == false then
+                    ok, err = false, err.stderr or err.stdout or "Ошибка сборки"
+                end
 
                 if ok then
                     problem = nil
                     if game and state and game.sync_assets then
                         local sync_ok, reloaded, errs = pcall(game.sync_assets, state)
-                        if sync_ok and errs and #errs > 0 then
+                        if not sync_ok then
+                            game.event(state, name, "error")
+                            problem = tostring(reloaded)
+                            print(problem)
+                        elseif errs and #errs > 0 then
+                            game.event(state, name, "error")
                             problem = table.concat(errs, "; ")
                             print(problem)
-                        elseif sync_ok and reloaded and #reloaded > 0 then
-                            status("Hot-reloaded: " .. table.concat(reloaded, ", "))
+                        elseif reloaded and #reloaded > 0 then
+                            print("Reloaded", table.concat(reloaded, ", "))
                         else
-                            status(job.label .. " ready")
+                            game.event(state, name, "cached")
+                            print(job.label .. " ready")
                         end
                     else
-                        status(job.label .. " finished")
+                        print(job.label .. " finished")
                     end
                 else
+                    if game then
+                        game.event(state, name, "error")
+                    end
                     problem = extract_error(job.label, err)
                     print(err)
                 end
@@ -230,9 +256,9 @@ local function loop(startup)
         end
 
         if problem then
-            draw_banner(problem, true)
+            draw_banner(state, problem, true)
         elseif now < expires then
-            draw_banner(notice, false)
+            draw_banner(state, notice, false)
         end
 
         rl.end_drawing()
@@ -253,7 +279,7 @@ end
 function live.run(startup)
     rl.set_trace_log_level(rl.LOG_WARNING)
     rl.set_config_flags(rl.FLAG_MSAA_4X_HINT | rl.FLAG_WINDOW_RESIZABLE)
-    rl.init_window(1280, 720, "Baursak 3D Live Demo")
+    rl.init_window(1280, 720, "Baursak + Asset Pipeline")
     rl.set_target_fps(60)
     rl.init_audio_device()
 

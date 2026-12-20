@@ -2,8 +2,8 @@ local rl = require("raylib")
 
 local audio = {}
 
-local MUSIC_VOLUME = 0.50
-local SFX_VOLUME = 0.70
+local MUSIC_VOLUME = 0.065
+local SFX_VOLUME = 0.09
 
 local function unload_store(a)
     if not a then
@@ -49,6 +49,10 @@ function audio.load(manifest_path, muted, preferred_music_name)
         muted = muted or false,
     }
 
+    if not rl.is_audio_device_ready() then
+        return store
+    end
+
     for _, item in ipairs(manifest.music or {}) do
         local stream = rl.load_music_stream(item.path)
         assert(rl.is_music_valid(stream), "Failed to load music stream: " .. item.path)
@@ -80,6 +84,7 @@ function audio.load(manifest_path, muted, preferred_music_name)
         store.sounds_by_name[item.name:lower()] = entry
     end
 
+    require("game.resonance").load(store)
     start_active_music(store)
     return store
 end
@@ -102,6 +107,17 @@ end
 
 function audio.unload(a)
     unload_store(a)
+end
+
+function audio.level(a, quiet)
+    if not a then
+        return
+    end
+    a.volume = quiet and 0.016 or MUSIC_VOLUME
+    local track = a.music[a.active_music]
+    if track then
+        rl.set_music_volume(track.stream, a.volume)
+    end
 end
 
 function audio.update(a)
@@ -127,7 +143,7 @@ function audio.toggle_mute(a)
         if a.muted then
             rl.stop_music_stream(track.stream)
         else
-            rl.set_music_volume(track.stream, MUSIC_VOLUME)
+            rl.set_music_volume(track.stream, a.volume or MUSIC_VOLUME)
             rl.play_music_stream(track.stream)
         end
     end

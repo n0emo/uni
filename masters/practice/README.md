@@ -1,31 +1,78 @@
-# Baursak 3D Live Demo
+# Baursak + Asset Pipeline
 
-Run `bk demo`. All assets and Lua modules hot-reload automatically while the 3D scene stays open.
+Интерактивная презентация по практике. Все семь сцен управляются вручную. Первый экран содержит одну кнопку.
 
-## Interactive Objects
+## Запуск
 
-Click any 3D object on stage to open its source project in the matching external application, then save to see or hear the live hot reload:
+В каталоге `masters/practice` выполните `./present.sh`. Скрипт ищет FamiStudio в PATH, в `~/Software/FamiStudio*/` и в стандартном каталоге приложений macOS. Если FamiStudio уже доступен через PATH или переменную `FAMISTUDIO`, можно запустить `bk demo` напрямую.
 
-| Object | Source | External App | Pipeline (`assets` Lua module) |
-| --- | --- | --- | --- |
-| **Blender Model** (`Totem`) | [scene.blend](assets/models/scene.blend) | Blender | `assets.blender.glb` |
-| **Aseprite 3D Texture** (`SpriteCube`) | [mascot.aseprite](assets/sprites/mascot.aseprite) | Aseprite | `assets.aseprite.atlas` (animated UV sub-rect on 3D mesh) |
-| **FamiStudio Audio** (`Speaker`) | [demo.fms](assets/audio/demo.fms) | FamiStudio | `assets.famistudio.inspect` + `export` (music & SFX) |
-| **GLSL Shader** (`ShaderOrb`) | [scene.fs](assets/shaders/scene.fs), [common.glsl](assets/shaders/common.glsl) | Text editor | `assets.glsl.validate` (with `#include` depfiles) |
+На macOS с FamiStudio в `/Applications` скрипт также поддерживает выпуск с `FamiStudio.dll` и .NET 8. Для прямого запуска задач `bk` с этой версией можно задать `export FAMISTUDIO="$PWD/baursak/famistudio-macos.sh"`. Нужен активный графический сеанс для показа и репетиции.
 
-## Controls
+Перед первым показом на другой машине загрузите содержимое Git LFS и подготовьте зависимости. Нужны Baursak с поддержкой Lua 5.5 и нативных модулей, Rust, CMake, компилятор C++, libclang, Blender, glslangValidator и FamiStudio. В монорепозитории используются общие модули из корневого каталога `baursak/`.
 
-- **Left-click** an object — open its source project in Blender, Aseprite, FamiStudio, or your editor
-- **Right-click** `SpriteCube` or **Tab** — switch Aseprite animation tag (`Idle` / `Wave`)
-- **Right-click** `Speaker` or **M** — mute / unmute FamiStudio audio (**Space** plays SFX, **N** switches music track)
-- **Right-drag** or **Arrows / WASD** — orbit camera; **Scroll** — zoom; **R** — reset camera
-- **F5** — force reload Lua & assets; **F6** — run `bk check`; **F7** — build [report.typ](report.typ); **Esc** — quit
+```sh
+# Если FamiStudio вне PATH, задайте путь к исполняемому файлу
+export FAMISTUDIO="$HOME/Software/FamiStudio453-LinuxAMD64/FamiStudio"
+cargo fetch --locked --manifest-path baursak/native/Cargo.toml
+bk --doctor demo
+bk check
+bk rehearsal
+bk demo
+```
 
-## Tasks
+`bk rehearsal` использует скрытое окно OpenGL, проверяет навигацию и выбор объектов и сохраняет 24 кадра в `build/rehearsal/`. Нужен графический сеанс. Внешние редакторы при проверке не запускаются.
 
-- `bk --doctor` — verify `cargo`, `cmake`, compiler, `blender`, `glslangValidator`, `FamiStudio`, and `typst`
-- `bk assets` — build all models, sprites, shaders, and audio into `build/assets/`
-- `bk demo` — build assets and start the live 3D showcase
-- `bk check` — verify native `raylib`, `assets` (`asset-pipeline-lua`), and `baursak/game/*.lua` modules
+## Управление
 
-The first run builds both `raylib.so` and `assets.so` via [baursak/native/build.lua](baursak/native/build.lua).
+| Клавиши | Действие |
+| --- | --- |
+| Пробел, Enter, →, Page Down | Следующий шаг |
+| ←, Backspace, Page Up | Предыдущий шаг |
+| 1–7 | Перейти в начало сцены |
+| Home, End | Первая кнопка и финал |
+| F11, Esc | Переключить полноэкранный режим и выйти соответственно |
+| M, N | Выключить или включить звук, сменить трек при наличии нескольких |
+| Tab или щелчок по маскоту | Переключить анимации Idle и Wave |
+| Щелчок правой кнопкой в сцене 5 | Куб Aseprite переключает анимацию, сабвуфер FamiStudio включает или выключает звук |
+| Правая кнопка мыши с перетаскиванием | Облететь сцену вокруг центра |
+| Shift + правая кнопка мыши | Осмотреться с текущей позиции |
+| W, A, S, D | Переместиться вперёд, влево, назад или вправо |
+| Q, E | Опуститься или подняться |
+| Колесо и средняя кнопка мыши | Приблизить или отдалить сцену, сдвинуть камеру перетаскиванием |
+| R | Вернуть исходный ракурс текущей сцены |
+| F5, F6, F7 | Перечитать Lua и проверить ресурсы, запустить проверку, собрать отчёт |
+
+Камера доступна во всех семи сценах. Положение сохраняется между шагами одной сцены. При переходе к другой сцене восстанавливается её начальный ракурс. На пустом первом экране кнопка закреплена по центру.
+
+Громкость музыки составляет 6,5 % во вступлении и на сцене горячей перезагрузки, 1,6 % в остальных сценах. Клавиша M работает и до загрузки музыки.
+
+## Сцены
+
+1. **Baursak + Asset Pipeline.** Экспорт файлов выполняется до показа. Кнопки загружают атлас Aseprite, музыку FamiStudio, модели Blender и включают освещение, затмение и отражения на воде.
+2. **Рабочее пространство.** Нажмите на `baursak.lua` или пробел. Следующее нажатие разделит проект на три слоя с отдельными файлами задач.
+3. **Граф задач.** Фрагмент Lua превращается в ромб. При выполнении задачи баурсак подрумянивается и переворачивается. При повторном запуске аудио берётся из кеша, его баурсак остаётся готовым.
+4. **Под капотом.** Выбирайте процесс, задачу или модуль мышью либо пробелом. При передаче вызова из Lua VM в ядро Rust сковорода подбрасывает баурсак. Граф и цикл команд Lua VM показаны схематически.
+5. **Горячая перезагрузка.** Нажмите на объект, измените файл во внешнем редакторе и сохраните. Для репетиции без правок используйте Ctrl+S, Cmd+S или кнопку Ctrl+S в окне презентации.
+6. **Проекты.** Названия слева переключают примеры. В Glint показана планируемая интеграция Baursak. Нажмите пробел для перехода от нативной сборки к браузерной или выберите `bk desktop` и `bk web` мышью. Схема объединяет C и C3 для выбранной цели. Примеры задач используют профили CMake `default` и `emscripten`. Сборка имитируется. У ПГУПС показана цепочка сборки документации. В Catsmith щелчок по клинку имитирует смену ресурса. У Contabo показана последовательность резервного копирования. Игра и серверные команды не запускаются.
+7. **Спасибо за внимание!** Финальный кадр остаётся до команды докладчика.
+
+## Горячая перезагрузка
+
+| Объект | Редактор | Исходник |
+| --- | --- | --- |
+| Ракета | Blender | `assets/models/scene.blend` |
+| Куб | Aseprite | `assets/sprites/mascot.aseprite` |
+| Сабвуфер | FamiStudio | `assets/audio/demo.fms` |
+| Сфера | Текстовый редактор | `assets/shaders/common.glsl` |
+
+Для быстрой демонстрации замените цвет `accent` в начале `common.glsl` на `vec3(1.0, 0.18, 0.38)`, сохраните, затем отмените изменение и сохраните ещё раз. Во время показа отдельный процесс `bk assets:shaders` проверяет обновление. При ошибке GLSL презентация сохраняет предыдущий материал. Реальный экспорт отмечается статусом под шкалой.
+
+Для выбора редактора GLSL задайте `VISUAL` как имя программы без аргументов. В Linux для Aseprite можно указать `ASEPRITE` или использовать `~/AppImages/aseprite.appimage`. На macOS редакторы открываются командой `open`.
+
+## Графика
+
+Сцены рисуются в текстуру 1600 × 900 с сохранением пропорций окна. Включены запрос MSAA 4× для окна и направленное сглаживание FXAA при выводе текстуры. Шейдеры используют GLSL 330. Баурсак в тюбетейке нарисован в `assets/sprites/mascot.aseprite`. Размер кадра 40 × 40 пикселей. Атлас содержит 10 кадров Idle и 12 кадров Wave. Пиктограммы программ находятся в `assets/sprites/tree.aseprite`. Модели теста и сковороды экспортируются из `assets/models/kitchen.blend`, их материалы задаёт `assets/shaders/kitchen.glsl`.
+
+Узор под маскотом синхронизирован с тремя частотными полосами исходной композиции. Огибающие рассчитаны заранее и записаны в `baursak/game/resonance.lua`. Для другого трека и при выключенном звуке используется спокойная анимация.
+
+Шрифты [Unbounded](https://github.com/google/fonts/tree/main/ofl/unbounded), [Golos Text](https://github.com/google/fonts/tree/main/ofl/golostext) и [JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono) подготовлены из Google Fonts. Начертания и лицензии SIL OFL находятся в `assets/fonts/`. Спрайты Catsmith и лицензия проекта лежат в `assets/examples/`.
