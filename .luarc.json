@@ -10,7 +10,8 @@
         "masters/practice/baursak/?/init.lua"
     ],
     "workspace.library": [
-        "meta"
+        "meta",
+        "masters/practice/meta/native"
     ],
     "workspace.checkThirdParty": false,
     "workspace.ignoreDir": [

@@ -199,6 +199,9 @@ end
 local function mascot(s)
     local sp = s.assets.sprite
     local f = sprite.current_frame(sp)
+    if not f then
+        return
+    end
     local position = ui.world(800, 493 + 9 * math.sin(s.time * 2), 0)
     local mx, my, k = camera.project(s.ui.view, position)
     if mx then

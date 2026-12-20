@@ -66,7 +66,44 @@ fn raylib(lua: &Lua) -> Result<Table> {
         })?,
     )?;
 
+    module.set(
+        "baursak_meta",
+        lua.create_function(baursak_meta)?.bind(module.clone())?,
+    )?;
     Ok(module)
+}
+
+fn baursak_meta(_: &Lua, module: Table) -> Result<String> {
+    use std::{collections::BTreeMap, fmt::Write};
+
+    // Include the header's color literals and compatibility aliases as installed.
+    let mut constants = BTreeMap::new();
+    for pair in module.pairs::<String, Value>() {
+        let (name, value) = pair?;
+        let ty = match value {
+            Value::Integer(_) => "integer",
+            Value::Number(_) => "number",
+            Value::String(_) => "string",
+            Value::UserData(_) => "raylib.Color",
+            _ => continue,
+        };
+        constants.insert(name, ty);
+    }
+
+    let mut text = RAYLIB_META.to_owned();
+    for (name, ty) in constants {
+        writeln!(text, "---@field {name} {ty}").unwrap();
+    }
+    text.push_str(
+        r#"---@field string fun(ptr: lightuserdata, size?: integer): string|nil
+---@field text_format fun(format: string, ...): string
+---@field trace_log fun(level: integer, format: string, ...)
+---@field baursak_meta fun(): string
+local raylib = {}
+return raylib
+"#,
+    );
+    Ok(text)
 }
 
 // Bindgen omits the compound color literals and compatibility aliases.

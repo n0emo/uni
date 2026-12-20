@@ -1,12 +1,17 @@
 local root = "baursak/native"
-local ext = is_plat("macos") and ".dylib" or ".so"
+-- Keep Cargo artifacts outside the directory scanned by bk --definitions.
+local target = "build/native"
+local macos = is_plat("macos")
+local ext = macos and ".dylib" or ".so"
+-- Avoid capturing the workspace-specific package.path in the cached action.
+local sh, copy, rename = sh, fs.copy, fs.rename
 
 local raylib_output = root .. "/raylib.so"
 local assets_output = root .. "/assets.so"
 
 local function install(library, output)
-    fs.copy(root .. "/target/debug/" .. library, output .. ".tmp")
-    fs.rename(output .. ".tmp", output)
+    copy(target .. "/debug/" .. library, output .. ".tmp")
+    rename(output .. ".tmp", output)
 end
 
 return {
@@ -26,14 +31,14 @@ return {
         env = { "RUSTFLAGS", "CC", "CFLAGS" },
     },
     run = function()
-        sh({ "cargo", "build", "--locked", "-p", "raylib", "--target-dir", "target" }, { cwd = root })
+        sh({ "cargo", "build", "--locked", "-p", "raylib", "--target-dir", "../../" .. target }, { cwd = root })
         install("libraylib" .. ext, raylib_output)
 
         local assets_cmd = {
             "cargo", "rustc", "--locked", "-p", "asset-pipeline-lua",
-            "--lib", "--crate-type", "cdylib", "--target-dir", "target",
+            "--lib", "--crate-type", "cdylib", "--target-dir", "../../" .. target,
         }
-        if is_plat("macos") then
+        if macos then
             -- Resolve the Lua 5.5 API against the host bk binary when loaded.
             assets_cmd[#assets_cmd + 1] = "--"
             assets_cmd[#assets_cmd + 1] = "-Clink-arg=-Wl,-undefined,dynamic_lookup"

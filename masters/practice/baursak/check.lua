@@ -4,7 +4,7 @@ local assets = require("assets")
 -- 619 raylib, 146 raymath, 163 rlgl, 61 raygui functions in the pinned headers.
 local count = 0
 for name, value in pairs(rl) do
-    if type(value) == "function" and name ~= "string" then
+    if type(value) == "function" and name ~= "string" and name ~= "baursak_meta" then
         count = count + 1
     end
 end
@@ -47,13 +47,25 @@ local p = rl.vector3_transform(rl.Vector3.new(1, 0, 0), m)
 assert(math.abs(p.x - 5) < 1e-4 and math.abs(p.y - 4) < 1e-4 and math.abs(p.z - 5) < 1e-4)
 
 local length = rl.int.new()
-local data = rl.load_codepoints("Lua", length)
+local data = assert(rl.load_codepoints("Lua", length))
 assert(length:get(1) == 3 and rl.int.read(data, 2) == string.byte("u"))
 rl.unload_codepoints(data)
 
 assert(rl.gui_get_state() ~= nil)
 assert(rl.rl_get_version() > 0)
 assert(rl.text_format("%s %d", "test", 42) == "test 42")
+
+-- Check the generated API against the module actually loaded by this build.
+local definitions = rl.baursak_meta()
+assert(definitions:find("---@meta raylib", 1, true) == 1)
+local fields = {}
+for name in definitions:match("@class raylib%.Module\n(.*)"):gmatch("@field ([%w_]+) ") do
+    fields[name] = true
+end
+for name in pairs(rl) do
+    assert(fields[name], "missing raylib definition: " .. name)
+end
+assert(assets.baursak_meta():find("---@meta assets", 1, true) == 1)
 
 -- Verify asset-pipeline Lua module bindings are exported.
 assert(type(assets.aseprite) == "table" and type(assets.aseprite.atlas) == "function")

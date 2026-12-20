@@ -21,6 +21,14 @@ local function frame(age)
     game.draw(s)
     rl.end_drawing()
 end
+local function press(key)
+    local original = rl.is_key_pressed
+    rl.is_key_pressed = function(k)
+        return k == key
+    end
+    game.update(s, 0)
+    rl.is_key_pressed = original
+end
 for cue = 1, 24 do
     local name = string.format("build/rehearsal/%d-%d.png", s.page, s.step)
     print(name)
@@ -46,12 +54,7 @@ for cue = 1, 24 do
     if s.page == 7 then
         break
     end
-    local pressed = rl.is_key_pressed
-    rl.is_key_pressed = function(key)
-        return key == rl.KEY_SPACE
-    end
-    game.update(s, 0)
-    rl.is_key_pressed = pressed
+    press(rl.KEY_SPACE)
 end
 assert(s.page == 7)
 for i = 1, 23 do
@@ -63,8 +66,8 @@ frame(2)
 game.go(s, 1, 4)
 frame(2)
 -- Exercise pan, dolly, orbit and reset from every chapter in the same window.
-local down, button, delta, wheel, key =
-    rl.is_key_down, rl.is_mouse_button_down, rl.get_mouse_delta, rl.get_mouse_wheel_move, rl.is_key_pressed
+local down, button, delta, wheel =
+    rl.is_key_down, rl.is_mouse_button_down, rl.get_mouse_delta, rl.get_mouse_wheel_move
 for page, step in ipairs({ 4, 2, 3, 1, 0, 3, 0 }) do
     game.go(s, page, step)
     local home = camera.new(page)
@@ -86,11 +89,7 @@ for page, step in ipairs({ 4, 2, 3, 1, 0, 3, 0 }) do
     rl.is_key_down, rl.is_mouse_button_down, rl.get_mouse_delta, rl.get_mouse_wheel_move =
         down, button, delta, wheel
     frame(2.2)
-    rl.is_key_pressed = function(k)
-        return k == rl.KEY_R
-    end
-    game.update(s, 0)
-    rl.is_key_pressed = key
+    press(rl.KEY_R)
     assert(s.camera.yaw == 0 and s.camera.distance == home.distance and s.camera.target.x == 0)
 end
 game.go(s, 2, 0)

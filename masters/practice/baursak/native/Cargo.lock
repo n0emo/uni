@@ -48,7 +48,7 @@ dependencies = [
 [[package]]
 name = "asset-pipeline"
 version = "0.1.0"
-source = "git+https://github.com/jedragons/asset-pipeline.git?rev=13d27d380eb4a4a6520910b7e780a39e38073a8f#13d27d380eb4a4a6520910b7e780a39e38073a8f"
+source = "git+https://github.com/jedragons/asset-pipeline.git?rev=b7722a13dfa4bff6b34e5bb4d4f2713489b816bc#b7722a13dfa4bff6b34e5bb4d4f2713489b816bc"
 dependencies = [
  "asset-pipeline-aseprite",
  "asset-pipeline-blender",
@@ -61,7 +61,7 @@ dependencies = [
 [[package]]
 name = "asset-pipeline-aseprite"
 version = "0.1.0"
-source = "git+https://github.com/jedragons/asset-pipeline.git?rev=13d27d380eb4a4a6520910b7e780a39e38073a8f#13d27d380eb4a4a6520910b7e780a39e38073a8f"
+source = "git+https://github.com/jedragons/asset-pipeline.git?rev=b7722a13dfa4bff6b34e5bb4d4f2713489b816bc#b7722a13dfa4bff6b34e5bb4d4f2713489b816bc"
 dependencies = [
  "anyhow",
  "aseprite-io",
@@ -74,7 +74,7 @@ dependencies = [
 [[package]]
 name = "asset-pipeline-blender"
 version = "0.1.0"
-source = "git+https://github.com/jedragons/asset-pipeline.git?rev=13d27d380eb4a4a6520910b7e780a39e38073a8f#13d27d380eb4a4a6520910b7e780a39e38073a8f"
+source = "git+https://github.com/jedragons/asset-pipeline.git?rev=b7722a13dfa4bff6b34e5bb4d4f2713489b816bc#b7722a13dfa4bff6b34e5bb4d4f2713489b816bc"
 dependencies = [
  "anyhow",
  "asset-pipeline-core",
@@ -84,7 +84,7 @@ dependencies = [
 [[package]]
 name = "asset-pipeline-core"
 version = "0.1.0"
-source = "git+https://github.com/jedragons/asset-pipeline.git?rev=13d27d380eb4a4a6520910b7e780a39e38073a8f#13d27d380eb4a4a6520910b7e780a39e38073a8f"
+source = "git+https://github.com/jedragons/asset-pipeline.git?rev=b7722a13dfa4bff6b34e5bb4d4f2713489b816bc#b7722a13dfa4bff6b34e5bb4d4f2713489b816bc"
 dependencies = [
  "anyhow",
  "tempfile",
@@ -93,7 +93,7 @@ dependencies = [
 [[package]]
 name = "asset-pipeline-famistudio"
 version = "0.1.0"
-source = "git+https://github.com/jedragons/asset-pipeline.git?rev=13d27d380eb4a4a6520910b7e780a39e38073a8f#13d27d380eb4a4a6520910b7e780a39e38073a8f"
+source = "git+https://github.com/jedragons/asset-pipeline.git?rev=b7722a13dfa4bff6b34e5bb4d4f2713489b816bc#b7722a13dfa4bff6b34e5bb4d4f2713489b816bc"
 dependencies = [
  "anyhow",
  "asset-pipeline-core",
@@ -104,7 +104,7 @@ dependencies = [
 [[package]]
 name = "asset-pipeline-glsl"
 version = "0.1.0"
-source = "git+https://github.com/jedragons/asset-pipeline.git?rev=13d27d380eb4a4a6520910b7e780a39e38073a8f#13d27d380eb4a4a6520910b7e780a39e38073a8f"
+source = "git+https://github.com/jedragons/asset-pipeline.git?rev=b7722a13dfa4bff6b34e5bb4d4f2713489b816bc#b7722a13dfa4bff6b34e5bb4d4f2713489b816bc"
 dependencies = [
  "anyhow",
  "asset-pipeline-core",
@@ -114,7 +114,7 @@ dependencies = [
 [[package]]
 name = "asset-pipeline-icons"
 version = "0.1.0"
-source = "git+https://github.com/jedragons/asset-pipeline.git?rev=13d27d380eb4a4a6520910b7e780a39e38073a8f#13d27d380eb4a4a6520910b7e780a39e38073a8f"
+source = "git+https://github.com/jedragons/asset-pipeline.git?rev=b7722a13dfa4bff6b34e5bb4d4f2713489b816bc#b7722a13dfa4bff6b34e5bb4d4f2713489b816bc"
 dependencies = [
  "anyhow",
  "asset-pipeline-core",
@@ -124,7 +124,7 @@ dependencies = [
 [[package]]
 name = "asset-pipeline-lua"
 version = "0.1.0"
-source = "git+https://github.com/jedragons/asset-pipeline.git?rev=13d27d380eb4a4a6520910b7e780a39e38073a8f#13d27d380eb4a4a6520910b7e780a39e38073a8f"
+source = "git+https://github.com/jedragons/asset-pipeline.git?rev=b7722a13dfa4bff6b34e5bb4d4f2713489b816bc#b7722a13dfa4bff6b34e5bb4d4f2713489b816bc"
 dependencies = [
  "asset-pipeline",
  "mlua",

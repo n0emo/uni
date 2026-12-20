@@ -15,10 +15,13 @@
 export FAMISTUDIO="$HOME/Software/FamiStudio453-LinuxAMD64/FamiStudio"
 cargo fetch --locked --manifest-path baursak/native/Cargo.toml
 bk --doctor demo
+bk --definitions
 bk check
 bk rehearsal
 bk demo
 ```
+
+`bk --definitions` собирает нативные модули и создаёт файлы LuaLS в `meta/baursak.lua`, `meta/native/assets.lua` и `meta/native/raylib.lua`. Для этого нужна версия Baursak с поддержкой сборки перед генерацией определений. После изменения привязок повторите команду. Промежуточные библиотеки Cargo собираются в `build/native/`, чтобы Baursak загружал только модули Lua.
 
 `bk rehearsal` использует скрытое окно OpenGL, проверяет навигацию и выбор объектов и сохраняет 24 кадра в `build/rehearsal/`. Нужен графический сеанс. Внешние редакторы при проверке не запускаются.
 

@@ -5,4 +5,4 @@ edition = "2024"
 publish = false
 
 [dependencies]
-asset-pipeline-lua = { git = "https://github.com/jedragons/asset-pipeline.git", rev = "13d27d380eb4a4a6520910b7e780a39e38073a8f" }
+asset-pipeline-lua = { git = "https://github.com/jedragons/asset-pipeline.git", rev = "b7722a13dfa4bff6b34e5bb4d4f2713489b816bc" }
