@@ -19,8 +19,8 @@ out vec4 fragColor;
 void main() {
     vec3 pos = vertexPosition;
     // The Motion UV layer weights the cone and its flexible surround.
-    if (uProp.x > .5 && vertexTexCoord.x < .54)
-        pos.z += .12 * min(.5, vertexTexCoord.x) * uProp.y;
+    if (uProp.x > 0.5 && vertexTexCoord.x < 0.54)
+        pos.z += 0.12 * min(0.5, vertexTexCoord.x) * uProp.y;
     vec4 world = matModel * vec4(pos, 1.0);
     localPosition = vertexPosition;
     fragPosition = world.xyz;

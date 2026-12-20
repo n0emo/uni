@@ -128,6 +128,77 @@ local function loop(startup)
         end
     end
 
+    -- A finished bk task and an external rebuild both publish the same files.
+    -- Only a task we launched can report a cache hit or a build failure.
+    local function sync_assets(task, label)
+        local ok, reloaded, errors = pcall(game.sync_assets, state)
+        if not ok or (errors and #errors > 0) then
+            problem = ok and table.concat(errors, "; ") or tostring(reloaded)
+            if task then
+                game.event(state, task, "error")
+            end
+            print(problem)
+        elseif reloaded and #reloaded > 0 then
+            problem = nil
+            print("Reloaded", table.concat(reloaded, ", "))
+        elseif task then
+            game.event(state, task, "cached")
+            print(label .. " ready")
+        end
+    end
+
+    local function finish_task(name, job)
+        local ok, result = pcall(job.handle.wait, job.handle)
+        jobs[name] = nil
+        -- Shell commands return a status table. Lua tasks raise on failure.
+        if ok and type(result) == "table" and result.ok == false then
+            ok, result = false, result.stderr or result.stdout or "Ошибка сборки"
+        end
+        if not ok then
+            if game then
+                game.event(state, name, "error")
+            end
+            problem = extract_error(job.label, result)
+            print(result)
+            return
+        end
+
+        problem = nil
+        if game and state and game.sync_assets then
+            sync_assets(name, job.label)
+        else
+            print(job.label .. " finished")
+        end
+    end
+
+    local function poll_sources(force)
+        local readable, current_lua = pcall(lua_sources)
+        if not readable then
+            problem = tostring(current_lua)
+            previous_lua = nil
+        elseif force or previous_lua ~= current_lua then
+            previous_lua = current_lua
+            local candidate, err = reload_game()
+            if candidate then
+                game, problem = candidate, nil
+                if state then
+                    status("Lua  /  обновлено")
+                end
+            else
+                problem = err
+                print(problem)
+            end
+        end
+
+        local ready = force and watcher.pipelines or watcher.poll(watch_state, jobs)
+        for _, spec in ipairs(ready) do
+            start_task(spec.task, spec.label)
+        end
+        if game and state and game.sync_assets and not has_running_asset_jobs(jobs) then
+            sync_assets()
+        end
+    end
+
     for name in (startup or ""):gmatch("[^, ]+") do
         assert(name ~= "demo", "demo cannot launch itself")
         start_task(name, name)
@@ -140,53 +211,7 @@ local function loop(startup)
         if force or now >= next_poll then
             next_poll = now + 0.2
 
-            -- Poll Lua game code changes.
-            local readable, current_lua = pcall(lua_sources)
-            if not readable then
-                problem = tostring(current_lua)
-                previous_lua = nil
-            elseif force or previous_lua ~= current_lua then
-                previous_lua = current_lua
-                local candidate, err = reload_game()
-                if candidate then
-                    game, problem = candidate, nil
-                    if state then
-                        status("Lua  /  обновлено")
-                    end
-                else
-                    problem = err
-                    print(problem)
-                end
-            end
-
-            -- Poll source asset changes and launch async baursak coroutines.
-            if force then
-                for _, spec in ipairs(watcher.pipelines) do
-                    start_task(spec.task, spec.label)
-                end
-            else
-                local ready = watcher.poll(watch_state, jobs)
-                for _, spec in ipairs(ready) do
-                    start_task(spec.task, spec.label)
-                end
-            end
-
-            -- Pick up external asset rebuilds when no in-process asset job is running.
-            if game and state and game.sync_assets and not has_running_asset_jobs(jobs) then
-                local ok, reloaded, errs = pcall(game.sync_assets, state)
-                if ok then
-                    if errs and #errs > 0 then
-                        problem = table.concat(errs, "; ")
-                        print(problem)
-                    elseif reloaded and #reloaded > 0 then
-                        problem = nil
-                        print("Reloaded", table.concat(reloaded, ", "))
-                    end
-                else
-                    problem = tostring(reloaded)
-                    print(problem)
-                end
-            end
+            poll_sources(force)
         end
 
         for key, name in pairs(hotkeys) do
@@ -197,40 +222,7 @@ local function loop(startup)
 
         for name, job in pairs(jobs) do
             if not job.handle:is_running() then
-                local ok, err = pcall(job.handle.wait, job.handle)
-                jobs[name] = nil
-                if ok and type(err) == "table" and err.ok == false then
-                    ok, err = false, err.stderr or err.stdout or "Ошибка сборки"
-                end
-
-                if ok then
-                    problem = nil
-                    if game and state and game.sync_assets then
-                        local sync_ok, reloaded, errs = pcall(game.sync_assets, state)
-                        if not sync_ok then
-                            game.event(state, name, "error")
-                            problem = tostring(reloaded)
-                            print(problem)
-                        elseif errs and #errs > 0 then
-                            game.event(state, name, "error")
-                            problem = table.concat(errs, "; ")
-                            print(problem)
-                        elseif reloaded and #reloaded > 0 then
-                            print("Reloaded", table.concat(reloaded, ", "))
-                        else
-                            game.event(state, name, "cached")
-                            print(job.label .. " ready")
-                        end
-                    else
-                        print(job.label .. " finished")
-                    end
-                else
-                    if game then
-                        game.event(state, name, "error")
-                    end
-                    problem = extract_error(job.label, err)
-                    print(err)
-                end
+                finish_task(name, job)
             end
         end
 

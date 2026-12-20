@@ -1,7 +1,7 @@
 local rl = require("raylib")
 local game = require("game")
 local camera = require("game.camera")
-local scene = require("game.scene")
+local scene = require("game.scenes.stage")
 local ui = require("game.hud")
 fs.mkdir("build/rehearsal", { parents = true, exist_ok = true })
 rl.set_trace_log_level(rl.LOG_WARNING)

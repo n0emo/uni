@@ -21,6 +21,7 @@ function ui.ease(x)
     x = math.max(0, math.min(1, x))
     return x * x * (3 - 2 * x)
 end
+
 function ui.mix(a, b, t)
     return a + (b - a) * t
 end
@@ -35,6 +36,15 @@ function ui.tree_frame()
     local frame = json.decode(fs.read("build/assets/sprites/tree.json")).frames["tree-0"]
     assert(frame and frame.w == 6 * frame.h, "Ожидается полоса из шести значков")
     return frame
+end
+
+function ui.reload_icons(hud)
+    local texture = rl.load_texture("build/assets/sprites/tree.png")
+    if rl.is_texture_valid(texture) then
+        hud.treeFrame = ui.tree_frame()
+        rl.unload_texture(hud.images.tree)
+        hud.images.tree = texture
+    end
 end
 
 function ui.load()
@@ -138,15 +148,19 @@ function ui.box(x, y, w, h, c, r)
         rl.draw_rectangle_rec(rect(x, y, w, h), color(c))
     end
 end
+
 function ui.line(x, y, x2, y2, c, w)
     rl.draw_line_ex(v(x, y), v(x2, y2), w or 2, color(c))
 end
+
 function ui.dot(x, y, r, c)
     rl.draw_circle_v(v(x, y), r, color(c))
 end
+
 function ui.ring(x, y, r, c)
     rl.draw_circle_lines_v(v(x, y), r, color(c))
 end
+
 function ui.star(x, y, r, c)
     ui.line(x - r, y, x + r, y, c, 1.5)
     ui.line(x, y - r, x, y + r, c, 1.5)
@@ -207,21 +221,44 @@ function ui.panel(u, id, w, h, draw)
     return rt.texture
 end
 
--- One world unit per logical pixel at z=0. Clipping planes stay in raylib's default range.
+function ui.editor(hud, id, title, lines, size, gap)
+    return ui.panel(hud, id, 1000, 594, function(width, height)
+        ui.window(hud, title, width, height)
+        ui.code(hud, lines, 34, 93, size, gap)
+    end)
+end
+
+-- The six square icons share one strip inside a padded atlas.
+local icon_index = { folder = 1, baursak = 2, aseprite = 3, famistudio = 4, blender = 5, typst = 6 }
+
+function ui.icon(hud, name, x, y, size)
+    local frame = hud.treeFrame
+    local stride = frame.h
+    local source_x = frame.x + (icon_index[name] - 1) * stride
+    ui.image(hud.images.tree, x, y, size, size, source_x, frame.y, stride, stride)
+end
+
+-- At z=0 the default camera maps 100 logical pixels to one world unit.
 function ui.world(x, y, z)
     return v3((x - 800) / 100, (450 - y) / 100, (z or 0) / 100)
 end
+
 -- Use the same four vertices for rendering and ray picking, including during transitions.
 function ui.plane(u, tex, x, y, z, w, h, yaw, pitch)
-    local a, b = math.sin(yaw), math.cos(yaw)
-    local c, d = math.sin(pitch), math.cos(pitch)
+    local sin_yaw, cos_yaw = math.sin(yaw), math.cos(yaw)
+    local sin_pitch, cos_pitch = math.sin(pitch), math.cos(pitch)
     local function corner(i, j)
         local dx, dy = (i - 0.5) * w, (j - 0.5) * h
-        return ui.world(x + dx * b + dy * c * a, y + dy * d, z - dx * a + dy * c * b)
+        return ui.world(
+            x + dx * cos_yaw + dy * sin_pitch * sin_yaw,
+            y + dy * cos_pitch,
+            z - dx * sin_yaw + dy * sin_pitch * cos_yaw
+        )
     end
     local tl, bl, br, tr = corner(0, 0), corner(0, 1), corner(1, 1), corner(1, 0)
     local right, down = rl.vector3_subtract(tr, tl), rl.vector3_subtract(bl, tl)
     local normal = rl.vector3_cross_product(down, right)
+    -- Reverse the winding and the picking axis when viewing a panel from behind.
     if rl.vector_3dot_product(normal, rl.vector3_subtract(u.view.position, tl)) < 0 then
         tl, bl, br, tr = tr, br, bl, tl
         right = rl.vector3_negate(right)
@@ -257,7 +294,10 @@ function ui.code(u, lines, x, y, size, gap, active)
         ui.text(u, tostring(i), x + 27, top, size * 0.83, 0x71879fff, "mono", 1)
         local left = x + 55
         while #line > 0 do
-            local token = line:match('^"[^"]*"') or line:match("^[%w_]+") or line:match("^ +") or line:sub(1, 1)
+            local token = line:match('^"[^"]*"')
+                or line:match("^[%w_]+")
+                or line:match("^ +")
+                or line:sub(1, 1)
             local tint = ui.paper
             if token:sub(1, 1) == '"' then
                 tint = ui.gold
@@ -271,4 +311,5 @@ function ui.code(u, lines, x, y, size, gap, active)
         end
     end
 end
+
 return ui
